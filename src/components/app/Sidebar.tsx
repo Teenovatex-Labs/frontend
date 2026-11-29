@@ -16,7 +16,8 @@ import { UserIcon } from "@animateicons/react/lucide/user-icon";
 import useIconHover from "@/lib/useIconHover";
 import { useAuth } from "@/context/AuthContext";
 import { siteUrl } from "@/lib/hosts";
-import { LINKS, MAIN, type NavItem, type NavLeaf } from "./nav";
+import { ACCOUNT, LINKS, MAIN, type NavItem, type NavLeaf } from "./nav";
+import { can } from "@/lib/roles";
 import { useQuery } from "@tanstack/react-query";
 import { inboxApi, messagesApi } from "@/lib/services";
 import { keys } from "@/lib/labs";
@@ -400,8 +401,11 @@ export default function Sidebar({
           const kids = item.children?.filter((c) => c.label.toLowerCase().includes(q));
           return kids?.length ? [{ ...item, children: kids }] : [];
         });
-  const main = filter(MAIN);
-  const links = filter(LINKS);
+  // Entries marked `requires` only show for people who hold that permission.
+  const permitted = (items: NavItem[]) => items.filter((item) => !item.requires || can(user, item.requires));
+  const main = filter(permitted(MAIN));
+  const links = filter(permitted(LINKS));
+  const account = permitted(ACCOUNT);
   const nothing = q && main.length === 0 && links.length === 0;
 
   const initials = (user?.full_name ?? "?")
@@ -572,6 +576,9 @@ export default function Sidebar({
                 <SettingsIcon ref={settingsIcon.ref} size={18} />
                 Settings
               </Link>
+              {account.map((item) => (
+                <AccountMenuLink key={item.id} item={item} />
+              ))}
               <a
                 role="menuitem"
                 href={siteUrl("/")}
@@ -636,5 +643,25 @@ export default function Sidebar({
         </button>
       </div>
     </aside>
+  );
+}
+
+/* ---------- an extra account-menu entry from nav.ts (e.g. the staff-only admin console) ---------- */
+
+function AccountMenuLink({ item }: { item: NavItem }) {
+  const icon = useIconHover();
+  const Icon = item.icon;
+  // A full page load: the destination can be another host with its own sign-in.
+  return (
+    <a
+      role="menuitem"
+      href={item.external ?? item.href}
+      onMouseEnter={icon.onMouseEnter}
+      onMouseLeave={icon.onMouseLeave}
+      className="flex h-10 items-center gap-3 rounded-xl px-3 text-sm text-cream/80 hover:bg-cream/[0.08] hover:text-cream"
+    >
+      <Icon ref={icon.ref} size={18} />
+      {item.label}
+    </a>
   );
 }
