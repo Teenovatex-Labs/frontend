@@ -1,3 +1,21 @@
+import { labsKeys } from "./keys/labs";
+import { votesKeys } from "./keys/votes";
+import { pointsKeys } from "./keys/points";
+import { inboxKeys } from "./keys/inbox";
+import { peopleKeys } from "./keys/people";
+import { accountKeys } from "./keys/account";
+import { messagesKeys } from "./keys/messages";
+import { searchKeys } from "./keys/search";
+import { announcementsKeys } from "./keys/announcements";
+import { rewardsKeys } from "./keys/rewards";
+import { communityKeys } from "./keys/community";
+import { safetyKeys } from "./keys/safety";
+import { challengesKeys } from "./keys/challenges";
+import { pairingKeys } from "./keys/pairing";
+import { adminKeys } from "./keys/admin";
+import { eventsKeys } from "./keys/events";
+import { learnKeys } from "./keys/learn";
+
 export const LAB_CATEGORIES = [
   { value: "web", label: "Web" },
   { value: "mobile", label: "Mobile" },
@@ -11,46 +29,26 @@ export const LAB_CATEGORIES = [
 export const categoryLabel = (value: string) =>
   LAB_CATEGORIES.find((c) => c.value === value)?.label ?? value.charAt(0).toUpperCase() + value.slice(1);
 
-// Query keys live in one place so a mutation can refresh exactly what it changed.
+// Query keys, so a mutation can refresh exactly what it changed. One file per domain lives in
+// src/lib/keys/; this merges them so existing `keys.x` calls keep working.
 export const keys = {
-  labs: ["labs"] as const,
-  labList: (filters: object) => ["labs", "list", filters] as const,
-  lab: (idOrSlug: string) => ["labs", "detail", idOrSlug] as const,
-  myLabs: ["labs", "mine"] as const,
-  categories: ["labs", "categories"] as const,
-  dailyVotes: ["votes", "daily"] as const,
-  leaderboard: ["leaderboard"] as const,
-  points: ["points"] as const,
-  inbox: ["inbox"] as const,
-  unread: ["inbox", "unread"] as const,
-  person: (username: string) => ["people", username] as const,
-  sessions: ["sessions"] as const,
-  inboxChats: ["messages", "list"] as const,
-  thread: (id: string) => ["messages", "thread", id] as const,
-  unreadChats: ["messages", "unread"] as const,
-  updates: (id: string) => ["labs", "updates", id] as const,
-  board: (id: string) => ["labs", "board", id] as const,
-  milestones: (id: string) => ["labs", "milestones", id] as const,
-  team: (id: string) => ["labs", "team", id] as const,
-  myTasks: ["labs", "my-tasks"] as const,
-  search: (q: string) => ["search", q] as const,
-  announcements: ["announcements"] as const,
-  quest: ["rewards", "quest"] as const,
-  weekly: ["rewards", "weekly"] as const,
-  badges: ["rewards", "badges"] as const,
-  spaces: ["community", "spaces"] as const,
-  feed: (slug: string) => ["community", "feed", slug] as const,
-  post: (id: string) => ["community", "post", id] as const,
-  blocks: ["blocks"] as const,
-  challenges: ["challenges"] as const,
-  challenge: (id: string) => ["challenges", id] as const,
-  pairings: ["pairings", "mine"] as const,
-  admin: (part: string, ...rest: unknown[]) => ["admin", part, ...rest] as const,
-  events: (when: string) => ["events", when] as const,
-  event: (id: string) => ["events", "detail", id] as const,
-  tracks: ["learn", "tracks"] as const,
-  track: (slug: string) => ["learn", "track", slug] as const,
-  lesson: (track: string, lesson: string) => ["learn", "lesson", track, lesson] as const,
+  ...labsKeys,
+  ...votesKeys,
+  ...pointsKeys,
+  ...inboxKeys,
+  ...peopleKeys,
+  ...accountKeys,
+  ...messagesKeys,
+  ...searchKeys,
+  ...announcementsKeys,
+  ...rewardsKeys,
+  ...communityKeys,
+  ...safetyKeys,
+  ...challengesKeys,
+  ...pairingKeys,
+  ...adminKeys,
+  ...eventsKeys,
+  ...learnKeys,
 };
 
 export const timeAgo = (iso: string, now = Date.now()) => {
