@@ -1,0 +1,107 @@
+"use client";
+
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useAuth } from "@/context/AuthContext";
+import { can } from "@/lib/roles";
+import { isActive, permissionForPath, visibleNav, type Surface } from "@/lib/surfaces/types";
+import SigningIn from "@/components/auth/SigningIn";
+
+// The frame every staff-style surface shares: loading, sign-in, the no-access screen, and a header
+// with the surface's menu filtered by permission. A surface is a config file (src/lib/surfaces/*);
+// a page the user lacks permission for shows the no-access screen instead of a broken page.
+// The API enforces every permission again, so this is about showing the right screen, not security.
+//
+// Usage:
+//   <SurfaceGate surface={adminSurface} signIn={<AdminSignIn />} badges={{ openReports: 3 }}>
+//     {children}
+//   </SurfaceGate>
+
+type Props = {
+  surface: Surface;
+  /** Shown when nobody is signed in. Each host has its own sign-in because tokens are per origin. */
+  signIn: ReactNode;
+  /** Live counts keyed by NavItem.badge. */
+  badges?: Record<string, number>;
+  children: ReactNode;
+};
+
+export default function SurfaceGate({ surface, signIn, badges = {}, children }: Props) {
+  const { user, loading, logout } = useAuth();
+  const pathname = usePathname() ?? surface.home;
+
+  if (loading) return <SigningIn label="Checking your access" />;
+  if (!user) return <>{signIn}</>;
+
+  const allowed = (p: Parameters<typeof can>[1]) => can(user, p);
+  const signOut = () => void logout();
+
+  if (!allowed(surface.access)) {
+    return (
+      <NoAccess eyebrow={surface.label} title={<>This area is for <span className="font-serif font-normal italic">{surface.audience}.</span></>}>
+        <p className="max-w-[440px] text-muted">You&rsquo;re signed in as @{user.username}, which doesn&rsquo;t have access here.</p>
+        <div className="flex gap-3">
+          <a href="https://app.teenovatex.org/home" className="btn">Go to the app</a>
+          <button className="btn-secondary" onClick={signOut}>Sign out</button>
+        </div>
+      </NoAccess>
+    );
+  }
+
+  const nav = visibleNav(surface.nav, allowed);
+  const needed = permissionForPath(surface.nav, pathname, surface.home);
+  const pageAllowed = !needed || allowed(needed);
+
+  return (
+    <div className="min-h-screen bg-cream">
+      <header className="border-b border-ink bg-white">
+        <div className="mx-auto flex max-w-[1100px] flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3 md:px-10">
+          <span className="font-semibold tracking-tight">TeenovateX <span className="font-serif font-normal italic text-rose">{surface.label}</span></span>
+          <nav className="flex flex-wrap gap-1" aria-label={`${surface.label} sections`}>
+            {nav.map((n) => {
+              const active = isActive(n, pathname, surface.home);
+              const count = n.badge ? badges[n.badge] ?? 0 : 0;
+              return (
+                <Link key={n.href} href={n.href} aria-current={active ? "page" : undefined} className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${active ? "bg-ink text-cream" : "hover:bg-yellow"}`}>
+                  {n.label}
+                  {count > 0 && <span className="ml-2 rounded-full bg-pink px-1.5 py-0.5 text-[11px] text-ink">{count}</span>}
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="ml-auto flex items-center gap-4 text-sm">
+            <span className="text-muted">@{user.username} · {user.role}</span>
+            <Link href="/home" className="underline underline-offset-4 hover:text-rose">App</Link>
+            <button onClick={signOut} className="underline underline-offset-4 hover:text-rose">Sign out</button>
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto max-w-[1100px] px-5 py-8 md:px-10 md:py-10">
+        {pageAllowed ? (
+          children
+        ) : (
+          <div className="flex flex-col gap-4 py-10">
+            <h1 className="text-[32px] tracking-[-0.03em] md:text-[44px]">
+              Not part of <span className="font-serif font-normal italic">your access.</span>
+            </h1>
+            <p className="max-w-[460px] text-muted">This page needs a permission your account doesn&rsquo;t have. If you think you should have it, ask an admin.</p>
+            <div>
+              <Link href={surface.home} className="btn">Back to {nav[0]?.label ?? "the start"}</Link>
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function NoAccess({ eyebrow, title, children }: { eyebrow: string; title: ReactNode; children: ReactNode }) {
+  return (
+    <main className="wrap flex min-h-screen flex-col justify-center gap-4 py-16">
+      <p className="eyebrow text-rose">{eyebrow}</p>
+      <h1 className="text-[36px] md:text-[48px]">{title}</h1>
+      {children}
+    </main>
+  );
+}
