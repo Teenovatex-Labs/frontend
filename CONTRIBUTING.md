@@ -23,6 +23,16 @@ Run `git config core.hooksPath scripts/githooks` once per clone to enable the lo
 - **Keep PRs small.** Aim for size S or M (roughly under 400 changed lines). Split anything bigger into separate issues.
 - **No new dependencies** unless the issue says so.
 
+## Adding an API service
+
+API wrappers live in one file per domain in `src/lib/services/` (for example `services/pairing.ts`), and their React Query keys in `src/lib/keys/`.
+
+1. Add types and the `xxxApi` object to the domain's file, or create `src/lib/services/<domain>.ts` for a new domain. Use the helpers in `services/_util.ts` (`qs`, `authed`, `json`, `write`).
+2. Put its query keys in `src/lib/keys/<domain>.ts` as `export const <domain>Keys = { ... }`.
+3. For a new domain only, add one line to each barrel: `export * from "./services/<domain>";` in `src/lib/services.ts`, and the import plus `...<domain>Keys` in `keys` in `src/lib/labs.ts`. These are registry additions.
+
+Screens keep importing from `@/lib/services` and `keys` from `@/lib/labs`.
+
 ## Performance budget
 
 CI fails the PR if a route's first-load JavaScript goes over its limit (215 kB by default). Load heavy libraries (charts, editors, 3D, big animations) with `next/dynamic` or `import()` so they stay out of the first load. A new surface that genuinely needs more sets its own limit with one entry in the budget config, agreed in its issue.
