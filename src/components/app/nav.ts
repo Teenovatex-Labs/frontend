@@ -8,10 +8,13 @@ import { HeartIcon } from "@animateicons/react/lucide/heart-icon";
 import { HouseIcon } from "@animateicons/react/lucide/house-icon";
 import { MessageCircleIcon } from "@animateicons/react/lucide/message-circle-icon";
 import { RocketIcon } from "@animateicons/react/lucide/rocket-icon";
+import { ShieldUserIcon } from "@animateicons/react/lucide/shield-user-icon";
 import { UserPlusIcon } from "@animateicons/react/lucide/user-plus-icon";
 import { UsersIcon } from "@animateicons/react/lucide/users-icon";
 import { UsersRoundIcon } from "@animateicons/react/lucide/users-round-icon";
 import WhatsAppIcon from "@/components/icons/WhatsAppIcon";
+import { APP_ORIGIN, SURFACES, originOf } from "@/lib/hosts";
+import type { Permission } from "@/lib/roles";
 
 export type AnimatedIcon = ComponentType<{ size?: number; className?: string } & RefAttributes<IconHandle>>;
 
@@ -23,6 +26,8 @@ export type NavLeaf = {
   external?: string;
   soon?: boolean;
   icon?: AnimatedIcon;
+  /** Only shown to people who hold this permission (see src/lib/roles.ts). */
+  requires?: Permission;
 };
 
 export type NavItem = NavLeaf & { icon: AnimatedIcon; children?: NavLeaf[] };
@@ -71,4 +76,14 @@ export const LINKS: NavItem[] = [
     external: "https://hcb.hackclub.com/donations/start/teenovatex-labs?utm_source=app.teenovatex.org",
   },
   { id: "core-team", label: "Join the core team", icon: UserPlusIcon, external: "https://teenovatex.fillout.com/cftm" },
+];
+
+// The admin console lives on its own host in production (admin.teenovatex.org); locally and on
+// previews everything is one origin, so the plain path works.
+const adminSurface = SURFACES.find((x) => x.id === "admin")!;
+const ADMIN_HREF = APP_ORIGIN ? `${originOf(adminSurface)}/admin` : "/admin";
+
+/** Extra entries in the account menu at the bottom of the sidebar. */
+export const ACCOUNT: NavItem[] = [
+  { id: "admin", label: "Admin console", icon: ShieldUserIcon, external: ADMIN_HREF, requires: "staff.access" },
 ];
