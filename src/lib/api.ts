@@ -45,6 +45,8 @@ export type UserProfile = {
   role: Role;
   // Sent by login, refresh and /users/me; optional until every response includes it (roles.ts falls back).
   permissions?: string[];
+  // True only for the one account that outranks every admin. Sent by /users/me.
+  is_super_admin?: boolean;
   membership_status?: "onboarding" | "active" | "on_leave" | "inactive" | "alumni" | "removed";
   onboarding_due_at?: string | null;
   suspended_until: string | null;

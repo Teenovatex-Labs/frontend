@@ -44,10 +44,15 @@ function ReportCard({ r, onAct }: { r: AdminReport; onAct: (r: AdminReport, a: A
 
       {r.status === "open" ? (
         <div className="mt-4 flex flex-wrap gap-2">
-          <button className="btn-secondary btn-sm" onClick={() => onAct(r, "dismiss")}>Dismiss</button>
-          <button className="btn-secondary btn-sm" onClick={() => onAct(r, "warn")}>Warn</button>
-          {canRemove && <button className="btn-secondary btn-sm" onClick={() => onAct(r, "remove")}>Remove content</button>}
-          <button className="btn btn-sm" onClick={() => onAct(r, "suspend")}>Suspend member</button>
+          {r.can_dismiss !== false && <button className="btn-secondary btn-sm" onClick={() => onAct(r, "dismiss")}>Dismiss</button>}
+          {r.can_act !== false && (
+            <>
+              <button className="btn-secondary btn-sm" onClick={() => onAct(r, "warn")}>Warn</button>
+              {canRemove && <button className="btn-secondary btn-sm" onClick={() => onAct(r, "remove")}>Remove content</button>}
+              <button className="btn btn-sm" onClick={() => onAct(r, "suspend")}>Suspend member</button>
+            </>
+          )}
+          {r.can_act === false && r.can_dismiss === false && <p className="text-sm text-muted">Someone who ranks higher needs to handle this one.</p>}
         </div>
       ) : (
         <p className="mt-3 text-xs text-muted">{r.status === "dismissed" ? "Dismissed" : "Action taken"} {r.handled_at ? timeAgo(r.handled_at) : ""}{r.note ? ` · ${r.note}` : ""}</p>

@@ -20,6 +20,9 @@ export type AdminReport = {
   reports_on_target: number;
   reports_on_member: number;
   target_user_id: string | null;
+  /** Whether the signed-in user may warn, remove or suspend over this report, and whether they may dismiss it. */
+  can_act?: boolean;
+  can_dismiss?: boolean;
 };
 
 export type AdminUser = {
