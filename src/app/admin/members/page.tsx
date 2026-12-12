@@ -70,8 +70,10 @@ export default function MembersPage() {
               key: "role",
               header: "Role",
               cell: (u) =>
-                me?.role === "admin" && u.id !== me.id ? (
+                me?.role === "admin" && u.id !== me.id && u.can_manage !== false ? (
                   <select value={u.role} onChange={(e) => setRole.mutate({ id: u.id, role: e.target.value as AdminUser["role"] })} aria-label={`Role for @${u.username}`} className="rounded-md border border-ink bg-cream px-2 py-1">
+                    {/* Tutor and partner are granted through approvals, so they are shown but not offered. */}
+                    {!ROLES.includes(u.role) && <option disabled>{u.role}</option>}
                     {ROLES.map((r) => <option key={r}>{r}</option>)}
                   </select>
                 ) : u.role,
@@ -89,7 +91,7 @@ export default function MembersPage() {
               header: <span className="sr-only">Actions</span>,
               align: "right",
               cell: (u) =>
-                u.id === me?.id ? null : paused(u) ? (
+                u.id === me?.id || u.can_manage === false ? null : paused(u) ? (
                   <button className="text-rose underline underline-offset-4" onClick={() => unsuspend.mutate(u.id)}>Unsuspend</button>
                 ) : (
                   <button className="text-rose underline underline-offset-4" onClick={() => setSuspending(u)}>Suspend</button>

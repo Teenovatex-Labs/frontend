@@ -27,7 +27,9 @@ export type AdminUser = {
   username: string;
   full_name: string;
   email: string;
-  role: "member" | "mentor" | "moderator" | "admin";
+  role: "member" | "mentor" | "tutor" | "partner" | "moderator" | "admin";
+  /** Whether the signed-in user outranks this account. */
+  can_manage?: boolean;
   points: number;
   created_at: string;
   suspended_until: string | null;
