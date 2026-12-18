@@ -210,6 +210,7 @@ const FOUNDERS: Founder[] = [
     role: "Frontend Engineer",
     unit: "Product engineering",
     bg: "bg-rose",
+    photo: "/founders/wisdom.jpg",
     bio: "Makes the platform fast, accessible and faithful to the design on real devices.",
     mandate: "Turn the new product and brand direction into a frontend members can trust on any screen.",
     speciality: "Interface implementation, accessibility, performance and design-system consistency.",
