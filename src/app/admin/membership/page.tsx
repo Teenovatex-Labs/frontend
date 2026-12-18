@@ -72,7 +72,7 @@ export default function MembershipAdminPage() {
                       <td className="px-4 py-3 font-medium">@{m.username}</td>
                       <td className="px-4 py-3"><StatusPill status={m.membership_status} /></td>
                       <td className="px-4 py-3 text-muted">{m.last_login_at ? timeAgo(m.last_login_at) : "never"}</td>
-                      <td className="px-4 py-3 text-right"><button onClick={() => { setChanging(m.id); setNewStatus(m.membership_status); }} className="font-semibold underline underline-offset-4">Change</button></td>
+                      <td className="px-4 py-3 text-right">{m.can_manage !== false && <button onClick={() => { setChanging(m.id); setNewStatus(m.membership_status); }} className="font-semibold underline underline-offset-4">Change</button>}</td>
                     </tr>
                   ))}
                 </tbody>

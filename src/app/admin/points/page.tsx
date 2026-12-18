@@ -8,9 +8,11 @@ import { ApiError } from "@/lib/api";
 import { useToast } from "@/components/ui/Toast";
 import Skeleton from "@/components/ui/Skeleton";
 import Dialog from "@/components/ui/Dialog";
+import { useAuth } from "@/context/AuthContext";
 
 export default function PointsAdminPage() {
   const qc = useQueryClient();
+  const { user } = useAuth();
   const toast = useToast();
   const fail = (e: unknown) => toast.error(e instanceof ApiError ? e.message : "That didn't work.");
 
@@ -70,7 +72,7 @@ export default function PointsAdminPage() {
       <section className="mt-10">
         <div className="flex items-center justify-between">
           <h2 className="font-bold">Seasons</h2>
-          <button onClick={() => setStartingSeason(true)} className="btn-secondary text-sm">Start new season</button>
+          {user?.is_super_admin !== false && <button onClick={() => setStartingSeason(true)} className="btn-secondary text-sm">Start new season</button>}
         </div>
         {seasons.isPending ? <Skeleton className="mt-3 h-40 w-full" /> : (
           <div className="mt-3 flex flex-col gap-2">

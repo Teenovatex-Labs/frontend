@@ -3,7 +3,7 @@ import { authed, json, qs, write } from "./_util";
 
 export type MembershipStatus = "onboarding" | "active" | "on_leave" | "inactive" | "alumni" | "removed";
 
-export type MemberRow = { id: string; username: string; membership_status: MembershipStatus; status_changed_at: string; last_login_at: string | null };
+export type MemberRow = { id: string; username: string; membership_status: MembershipStatus; status_changed_at: string; last_login_at: string | null; can_manage?: boolean };
 
 export type InactivityCandidate = { id: string; username: string; status: MembershipStatus; last_seen: string; under_review: boolean };
 
