@@ -1,4 +1,4 @@
-import { fetchFile, request } from "@/lib/api";
+import { apiUrl, fetchFile, request } from "@/lib/api";
 import { authed, json, write } from "./_util";
 
 export type GuestStatus = "invited" | "pending" | "approved" | "waitlisted" | "declined" | "cancelled";
@@ -27,6 +27,8 @@ export type Signing = {
   event: { title: string; starts_at: string; timezone: string };
 };
 export type SignInput = { name: string; consent: true; signature: string; initials?: string; values: Record<string, string> };
+
+export const hostedFileUrl = (path: string) => apiUrl(`/hosted-events/${path}`);
 
 // The public site. Nobody signs in: a ticket or signing link is its own key.
 export const eventSiteApi = {

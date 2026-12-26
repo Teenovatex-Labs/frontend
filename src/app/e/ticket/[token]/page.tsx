@@ -5,12 +5,14 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api";
-import { eventSiteApi } from "@/lib/services";
+import { eventSiteApi, type PublicEvent } from "@/lib/services";
+import { saveTicketImage } from "@/lib/ticketImage";
 import { keys } from "@/lib/labs";
-import { calendarUrl, dayNumber, monthName, span, weekday } from "@/lib/eventTime";
+import { dayNumber, monthName, span, weekday } from "@/lib/eventTime";
 import { useEventBase } from "@/lib/eventSite";
 import Skeleton from "@/components/ui/Skeleton";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import CalendarButton from "@/components/hosted/CalendarButton";
 import MoreEvents from "@/components/hosted/MoreEvents";
 import QuestionFields from "@/components/hosted/QuestionFields";
 import { LineArea } from "@/components/hosted/Field";
@@ -60,12 +62,13 @@ export default function TicketPage() {
           <div className="flex items-end gap-3"><span className="font-serif text-[104px] font-medium italic leading-[.76] tracking-[-0.06em]">{dayNumber(e.starts_at, e.timezone)}</span><span className="font-semibold leading-tight">{monthName(e.starts_at, e.timezone)}<br /><span className="font-normal text-muted">{weekday(e.starts_at, e.timezone)}</span></span></div>
           <h1 className="mt-8 text-[clamp(28px,4vw,42px)]">{e.title}</h1>
           <p className="mt-4 leading-relaxed">{span(e)}<br />{e.location ?? <span className="text-muted">Place to be announced</span>}</p>
-          <a href={calendarUrl(e)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm font-medium underline underline-offset-4">Add to calendar</a>
+          <CalendarButton event={e} file={`ticket/${token}/event.ics`} className="mt-6" />
         </div>
         <div className="flex flex-col items-center justify-center border-t border-dashed border-ink p-6 md:border-l md:border-t-0">
           <Qr value={g.code!} />
           <p className="mt-4 text-center font-semibold leading-tight">{g.full_name}</p>
           <p className="mt-1 font-mono text-sm tracking-[.14em] text-muted">{g.code}</p>
+          <SaveTicket event={e} name={g.full_name} code={g.code!} />
           {g.checked_in_at && <p className="mt-3 bg-yellow px-2 text-sm font-medium">Checked in</p>}
         </div>
       </article>
@@ -92,6 +95,11 @@ function Qr({ value }: { value: string }) {
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => { void import("qrcode").then((m) => m.toDataURL(value, { margin: 1, width: 480, errorCorrectionLevel: "M" })).then(setSrc); }, [value]);
   return src ? <img src={src} alt="Your ticket's QR code" className="w-full max-w-[220px]" /> : <Skeleton className="aspect-square w-full max-w-[220px]" />;
+}
+
+function SaveTicket({ event, name, code }: { event: PublicEvent; name: string; code: string }) {
+  const save = useMutation({ mutationFn: () => saveTicketImage(event, name, code) });
+  return <><button className="btn btn-sm mt-5 disabled:opacity-60" disabled={save.isPending} onClick={() => save.mutate()}>Save QR code</button>{save.isError && <p role="alert" className="mt-2 text-center text-sm text-rose">That didn&rsquo;t save. Take a screenshot instead.</p>}</>;
 }
 
 function Feedback({ token, given }: { token: string; given: number | null }) {

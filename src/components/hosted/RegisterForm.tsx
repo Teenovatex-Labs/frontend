@@ -5,6 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api";
 import { eventSiteApi, type PublicEvent } from "@/lib/services";
 import { Check, LineField } from "./Field";
+import CalendarButton from "./CalendarButton";
 import MoreEvents from "./MoreEvents";
 import QuestionFields from "./QuestionFields";
 
@@ -29,7 +30,7 @@ export default function RegisterForm({ event: e }: { event: PublicEvent }) {
 
   if (save.isSuccess) {
     const [title, body] = DONE[save.data.status] ?? DONE.pending;
-    return <div role="status"><h2 className="text-[36px]"><span className="highlight font-serif font-medium italic">{title}</span></h2><p className="mt-4 max-w-[460px] text-muted">{body}{age === "minor" && save.data.status === "approved" ? ` If there is a form to sign, it goes to ${f.guardian_name.trim().split(/\s+/)[0]}.` : ""}</p><p className="mt-3 text-sm text-muted">Nothing after a few minutes? Check your spam folder.</p><MoreEvents className="mt-8" /></div>;
+    return <div role="status"><h2 className="text-[36px]"><span className="highlight font-serif font-medium italic">{title}</span></h2><p className="mt-4 max-w-[460px] text-muted">{body}{age === "minor" && save.data.status === "approved" ? ` If there is a form to sign, it goes to ${f.guardian_name.trim().split(/\s+/)[0]}.` : ""}</p><p className="mt-3 text-sm text-muted">Nothing after a few minutes? Check your spam folder.</p><div className="mt-8 flex flex-wrap items-center gap-3">{save.data.status === "approved" && <CalendarButton event={e} file={`${e.slug}/event.ics`} />}<MoreEvents className="btn-sm" /></div></div>;
   }
 
   const full = e.spots_left === 0;

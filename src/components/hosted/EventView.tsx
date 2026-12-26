@@ -5,9 +5,10 @@ import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api";
 import { eventSiteApi } from "@/lib/services";
 import { keys } from "@/lib/labs";
-import { calendarUrl, dayNumber, monthName, span, weekday } from "@/lib/eventTime";
+import { dayNumber, monthName, span, weekday } from "@/lib/eventTime";
 import { useEventBase } from "@/lib/eventSite";
 import Skeleton from "@/components/ui/Skeleton";
+import CalendarButton from "./CalendarButton";
 import Crowd from "./Crowd";
 import MoreEvents from "./MoreEvents";
 import RegisterForm from "./RegisterForm";
@@ -31,7 +32,7 @@ export default function EventView({ slug }: { slug: string }) {
             <span className="pb-1 text-lg font-semibold leading-tight">{monthName(e.starts_at, e.timezone)}<br /><span className="font-normal text-muted">{weekday(e.starts_at, e.timezone)}</span></span>
           </div>
           <p className="mt-7 break-words text-lg">{span(e)}<br /><span className="text-muted">{e.location ?? (e.location_hidden ? "We share the address once your place is confirmed" : "Place to be announced")}</span></p>
-          {!e.is_over && !cancelled && <a href={calendarUrl(e)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm font-medium underline underline-offset-4 hover:text-rose">Add to calendar</a>}
+          {!e.is_over && !cancelled && <CalendarButton event={e} file={`${e.slug}/event.ics`} className="mt-5" />}
           <div className="mt-7 space-y-4">
             <Crowd event={e} />
             {!!e.hosts?.length && <p className="text-sm text-muted">Hosted by <span className="font-medium text-ink">{e.hosts.map((h) => h.name).join(", ")}</span></p>}
