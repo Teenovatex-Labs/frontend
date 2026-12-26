@@ -20,7 +20,7 @@ export const siteUrl = (path: string) => `${SITE_ORIGIN}${path}`;
 
 export const ROOT_DOMAIN = "teenovatex.org";
 
-export type SurfaceId = "landing" | "app" | "admin" | "tutor" | "partner";
+export type SurfaceId = "landing" | "app" | "admin" | "events" | "tutor" | "partner";
 
 export interface Surface {
   id: SurfaceId;
@@ -38,6 +38,8 @@ export const SURFACES: Surface[] = [
   { id: "landing", hosts: [ROOT_DOMAIN, `www.${ROOT_DOMAIN}`], prefix: "", roles: [], enabled: true },
   { id: "app", hosts: ["app"], prefix: "", roles: ["member", "mentor"], enabled: true },
   { id: "admin", hosts: ["admin"], prefix: "/admin", roles: ["moderator", "admin"], enabled: true },
+  // The public event site: open to everyone, no sign-in. Events are run from /admin/events.
+  { id: "events", hosts: ["events"], prefix: "/e", roles: [], enabled: true },
   // Placeholders. Flip `enabled` in the issue that builds the host shell
   // (frontend #27 for tutors, #34 for partners).
   { id: "tutor", hosts: ["tutors"], prefix: "/tutor", roles: ["tutor"], enabled: false },
