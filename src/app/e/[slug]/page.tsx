@@ -9,7 +9,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   try {
-    const res = await fetch(`${API_URL}/hosted-events/${encodeURIComponent(slug)}`, { next: { revalidate: 60 }, signal: AbortSignal.timeout(4000) });
+    const res = await fetch(`${API_URL}/hosted-events/${encodeURIComponent(slug)}`, { cache: "no-store", signal: AbortSignal.timeout(4000) });
     if (!res.ok) return { title: "Event | TeenovateX Labs" };
     const e = (await res.json()) as PublicEvent;
     const images = e.cover_url?.startsWith("http") ? [e.cover_url] : undefined;

@@ -22,22 +22,22 @@ export function LineArea({ label, className = "", ...props }: TextareaHTMLAttrib
   );
 }
 
-export function LineSelect({ label, value, onChange, options, className = "" }: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; className?: string }) {
+export function LineSelect({ label, value, onChange, options, required, className = "" }: { label: string; required?: boolean; value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; className?: string }) {
   return (
     <label className={`block text-sm font-medium ${className}`}>
       {label}
-      <select value={value} onChange={(e) => onChange(e.target.value)} className={`${line} font-normal`}>
+      <select value={value} required={required} onChange={(e) => onChange(e.target.value)} className={`${line} font-normal`}>
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
     </label>
   );
 }
 
-export function Check({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
+export function Check({ checked, onChange, required, id, children }: { id?: string; checked: boolean; required?: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
   return (
     <label className="flex cursor-pointer items-start gap-3 text-[15px] leading-snug">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-ink" />
-      <span>{children}</span>
+      <input id={id} type="checkbox" required={required} checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-ink" />
+      <span className="min-w-0">{children}</span>
     </label>
   );
 }

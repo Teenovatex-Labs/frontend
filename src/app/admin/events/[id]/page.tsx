@@ -10,6 +10,7 @@ import { saveFile } from "@/lib/savePdf";
 import Dialog from "@/components/ui/Dialog";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import Skeleton from "@/components/ui/Skeleton";
+import { answerText } from "@/components/hosted/QuestionFields";
 import GuestForm from "@/components/hosted/admin/GuestForm";
 import { Empty, text, useAct, useEvent, Words } from "@/components/hosted/admin/shared";
 
@@ -38,7 +39,7 @@ export default function GuestsPage() {
     // A leading = + - or @ would run as a formula when the file is opened in a spreadsheet.
     const cell = (v: unknown) => { const s = String(v ?? ""); return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replaceAll('"', '""')}"`; };
     const head = ["Name", "Email", "Status", "Under 18", "Guardian", "Guardian email", "Signed", "Checked in", ...e.questions.map((x) => x.label), "Rating", "Feedback"];
-    const lines = rows.map((g) => [g.full_name, g.email, WORD[g.status], g.is_minor ? "Yes" : "No", g.guardian_name, g.guardian_email, g.ready ? "Yes" : "No", g.checked_in_at ? stamp(g.checked_in_at, e.timezone) : "", ...e.questions.map((x) => g.answers?.[x.id]), g.feedback_rating, g.feedback_text]);
+    const lines = rows.map((g) => [g.full_name, g.email, WORD[g.status], g.is_minor ? "Yes" : "No", g.guardian_name, g.guardian_email, g.ready ? "Yes" : "No", g.checked_in_at ? stamp(g.checked_in_at, e.timezone) : "", ...e.questions.map((x) => answerText(x, g.answers?.[x.id])), g.feedback_rating, g.feedback_text]);
     saveFile(new Blob(["\ufeff" + [head, ...lines].map((l) => l.map(cell).join(",")).join("\r\n")], { type: "text/csv" }), `${e.slug}-guests.csv`);
   };
 
@@ -87,7 +88,7 @@ function GuestCard({ guest: g, onClose }: { guest: HostedGuest; onClose: () => v
             {g.is_minor && <Line k="Parent">{g.guardian_name}<br />{g.guardian_email}</Line>}
             <Line k="Status">{note(g, e.timezone)}</Line>
             <Line k="Ticket"><span className="font-mono">{g.code}</span></Line>
-            {e.questions.filter((x) => g.answers?.[x.id]).map((x) => <Line key={x.id} k={x.label}>{x.type === "checkbox" ? "Yes" : g.answers![x.id]}</Line>)}
+            {e.questions.filter((x) => g.answers?.[x.id]).map((x) => <Line key={x.id} k={x.label}>{x.type === "link" ? <a href={g.answers![x.id]} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-4">{g.answers![x.id]}</a> : answerText(x, g.answers![x.id])}</Line>)}
             {g.documents?.map((d) => <Line key={d.signature_id} k={d.title}>{d.status === "sent" ? "Not opened yet" : d.status === "viewed" ? "Opened, not signed" : d.status[0].toUpperCase() + d.status.slice(1)}</Line>)}
             {g.feedback_rating && <Line k="Feedback">{g.feedback_rating} out of 5{g.feedback_text && <><br />{g.feedback_text}</>}</Line>}
           </dl>

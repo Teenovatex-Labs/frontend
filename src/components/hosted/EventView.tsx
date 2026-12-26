@@ -13,33 +13,35 @@ import RegisterForm from "./RegisterForm";
 
 export default function EventView({ slug }: { slug: string }) {
   const base = useEventBase();
-  const q = useQuery({ queryKey: keys.hosted("public", slug), queryFn: () => eventSiteApi.get(slug) });
-  if (q.isPending) return <main className="wrap grid gap-10 py-10 md:grid-cols-[1fr_1.4fr]"><Skeleton className="aspect-square w-full" /><Skeleton className="h-64 w-full" /></main>;
+  const q = useQuery({ queryKey: keys.hosted("public", slug), queryFn: () => eventSiteApi.get(slug), staleTime: 0, refetchInterval: 10_000 });
+  if (q.isPending) return <main className="wrap space-y-8 py-4"><Skeleton className="aspect-[2/1] w-full md:aspect-[5/2]" /><Skeleton className="h-20 w-2/3" /></main>;
   if (q.isError) return <Message title={q.error instanceof ApiError && q.error.status === 404 ? "There's no event here." : "That didn't load."}><Link href={base || "/"} className="underline underline-offset-4">See all events</Link></Message>;
   const e = q.data;
   const cancelled = e.status === "cancelled";
 
   return (
-    <main className="wrap grid flex-1 gap-x-16 gap-y-12 pb-24 pt-6 md:grid-cols-[1fr_1.4fr] md:pt-12">
-      <aside className="md:sticky md:top-10 md:self-start">
-        {e.cover_url && <img src={e.cover_url} alt="" className="aspect-square w-full border border-ink object-cover" />}
-        <div className="mt-6 space-y-5">
-          <Crowd event={e} />
-          {!!e.hosts?.length && <p className="text-sm text-muted">Hosted by <span className="font-medium text-ink">{e.hosts.map((h) => h.name).join(", ")}</span></p>}
+    <main className="wrap flex-1 pb-24 pt-2 md:pt-4">
+      {e.cover_url && <img src={e.cover_url} alt="" className="aspect-[2/1] w-full border border-ink object-cover md:aspect-[5/2]" />}
+      <h1 className="mt-8 max-w-[1000px] break-words text-[clamp(38px,7vw,92px)] leading-[1] md:mt-12">{e.title}</h1>
+      <div className="mt-10 grid grid-cols-1 gap-x-16 gap-y-12 md:mt-14 md:grid-cols-[1fr_1.5fr]">
+        <aside className="md:sticky md:top-10 md:self-start">
+          <div className="flex items-end gap-4">
+            <span className="font-serif text-[clamp(96px,11vw,150px)] font-medium italic leading-[.76] tracking-[-0.06em]">{dayNumber(e.starts_at, e.timezone)}</span>
+            <span className="pb-1 text-lg font-semibold leading-tight">{monthName(e.starts_at, e.timezone)}<br /><span className="font-normal text-muted">{weekday(e.starts_at, e.timezone)}</span></span>
+          </div>
+          <p className="mt-7 break-words text-lg">{span(e)}<br /><span className="text-muted">{e.location ?? (e.location_hidden ? "We share the address once your place is confirmed" : "Place to be announced")}</span></p>
+          {!e.is_over && !cancelled && <a href={calendarUrl(e)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm font-medium underline underline-offset-4 hover:text-rose">Add to calendar</a>}
+          <div className="mt-7 space-y-4">
+            <Crowd event={e} />
+            {!!e.hosts?.length && <p className="text-sm text-muted">Hosted by <span className="font-medium text-ink">{e.hosts.map((h) => h.name).join(", ")}</span></p>}
+          </div>
+        </aside>
+        <div className="min-w-0">
+          {e.description && <p className="mb-14 max-w-[620px] whitespace-pre-line break-words text-[17px] leading-[1.75]">{e.description}</p>}
+          <section className="border-t border-ink pt-8" id="register">
+            {cancelled ? <Closed>This event was cancelled.</Closed> : e.is_over ? <Closed>This one has already happened.</Closed> : !e.registration_open ? <Closed>Registration is closed.</Closed> : e.spots_left === 0 && !e.waitlist_enabled ? <Closed>Every place is taken.</Closed> : <RegisterForm event={e} />}
+          </section>
         </div>
-      </aside>
-      <div>
-        <div className="flex items-end gap-4">
-          <span className="font-serif text-[clamp(96px,13vw,176px)] font-medium italic leading-[.76] tracking-[-0.06em]">{dayNumber(e.starts_at, e.timezone)}</span>
-          <span className="pb-1 text-lg font-semibold leading-tight">{monthName(e.starts_at, e.timezone)}<br /><span className="font-normal text-muted">{weekday(e.starts_at, e.timezone)}</span></span>
-        </div>
-        <h1 className="mt-10 text-[clamp(38px,5.4vw,68px)]">{e.title}</h1>
-        <p className="mt-5 text-lg">{span(e)}<br /><span className="text-muted">{e.location ?? (e.location_hidden ? "We share the address once your place is confirmed" : "Place to be announced")}</span></p>
-        {!e.is_over && !cancelled && <a href={calendarUrl(e)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm font-medium underline underline-offset-4 hover:text-rose">Add to calendar</a>}
-        {e.description && <p className="mt-10 max-w-[620px] whitespace-pre-line text-[17px] leading-[1.75]">{e.description}</p>}
-        <section className="mt-14 border-t border-ink pt-8" id="register">
-          {cancelled ? <Closed>This event was cancelled.</Closed> : e.is_over ? <Closed>This one has already happened.</Closed> : !e.registration_open ? <Closed>Registration is closed.</Closed> : e.spots_left === 0 && !e.waitlist_enabled ? <Closed>Every place is taken.</Closed> : <RegisterForm event={e} />}
-        </section>
       </div>
     </main>
   );

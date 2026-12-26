@@ -7,6 +7,7 @@ import { keys } from "@/lib/labs";
 import { fromLocalInput, stamp } from "@/lib/eventTime";
 import Skeleton from "@/components/ui/Skeleton";
 import { LineArea, LineField, LineSelect } from "@/components/hosted/Field";
+import TestSend from "@/components/hosted/admin/TestSend";
 import { Empty, text, useAct, useEvent } from "@/components/hosted/admin/shared";
 
 const WHO: Record<Audience, string> = { approved: "Everyone going", unsigned: "People who still have to sign", guardians: "Parents of guests under 18", organizers: "Event organizers", checked_in: "People who checked in", pending: "People waiting for approval", waitlisted: "The waitlist", all: "Every guest", past: "People from past events" };
@@ -39,9 +40,9 @@ export default function EmailsPage() {
         </div>
         <div className="flex flex-wrap items-center gap-5">
           <button type="submit" className="btn disabled:opacity-60" disabled={act.isPending || e.status !== "published" || (f.when === "now" && !f.repeat && n === 0)}>{f.when === "later" ? "Schedule" : "Send"}</button>
-          <button type="button" className={text} disabled={act.isPending || f.subject.trim().length < 3 || f.body.trim().length < 5} onClick={() => act.mutate({ run: () => hostedAdminApi.sendEmail(e.id, { audience: f.audience, subject: f.subject, body: f.body, test: true }), done: (r) => `Test sent to ${(r as { to: string }).to}.` })}>Send me a test</button>
           {e.status !== "published" && <span className="text-sm text-muted">Publish the event first.</span>}
         </div>
+        <TestSend ready={f.subject.trim().length >= 3 && f.body.trim().length >= 5} send={(test_to) => hostedAdminApi.sendEmail(e.id, { audience: f.audience, subject: f.subject, body: f.body, test: true, test_to })} />
       </form>
       <section>
         <h2 className="text-2xl">Sent and <span className="font-serif font-medium italic">scheduled</span></h2>

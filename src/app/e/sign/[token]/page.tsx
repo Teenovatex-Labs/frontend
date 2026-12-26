@@ -44,14 +44,14 @@ export default function SignPage() {
   if (s.status === "declined") return <Message title="You declined to sign.">The organizers can see this. If you change your mind, ask them to send it again.</Message>;
 
   const place = (id: string) => setPlaced((p) => ({ ...p, [id]: true }));
-  const next = () => { const f = left[0]; if (!f) return; const el = boxes.current[f.id]; el?.scrollIntoView({ behavior: "smooth", block: "center" }); el?.focus({ preventScroll: true }); };
+  const next = () => { const f = left[0]; if (!f) return; const big = document.getElementById(`phone-${f.id}`); const el = big?.offsetParent ? big : boxes.current[f.id]; el?.scrollIntoView({ behavior: "smooth", block: "center" }); el?.focus({ preventScroll: true }); };
   const box = (f: DocField) => {
     const style = { left: `${f.x * 100}%`, top: `${f.y * 100}%`, width: `${f.w * 100}%`, height: `${f.h * 100}%` };
     const look = `absolute flex items-center overflow-hidden text-[clamp(9px,1.6vw,14px)] leading-none ${done(f) ? "bg-yellow/30" : "border border-ink bg-yellow"}`;
     const ref = (el: HTMLElement | null) => { boxes.current[f.id] = el; };
     if (f.type === "signature" || f.type === "initials") {
       const img = placed[f.id] && adopted ? (f.type === "signature" ? adopted.signature : adopted.initials) : null;
-      return <button key={f.id} ref={ref} type="button" style={style} className={`${look} ${img ? "" : "justify-center font-semibold"}`} aria-label={`${f.type === "signature" ? "Sign" : "Initial"} here${img ? ", done" : ""}`} onClick={() => (adopted && !placed[f.id] ? place(f.id) : setPad(f.id))}>{img ? <img src={img} alt="" className="h-full w-full object-contain object-left" /> : f.type === "signature" ? "Sign here" : "Initials"}</button>;
+      return <button key={f.id} ref={ref} type="button" style={style} className={`${look.replace("overflow-hidden", "")} after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-[''] ${img ? "" : "justify-center font-semibold"}`} aria-label={`${f.type === "signature" ? "Sign" : "Initial"} here${img ? ", done" : ""}`} onClick={() => (adopted && !placed[f.id] ? place(f.id) : setPad(f.id))}>{img ? <img src={img} alt="" className="h-full w-full object-contain object-left" /> : f.type === "signature" ? "Sign here" : "Initials"}</button>;
     }
     if (f.type === "name" || f.type === "date") return <span key={f.id} ref={ref} style={style} className={look}>{f.type === "name" ? signer : s.today}</span>;
     if (f.type === "checkbox") return <input key={f.id} ref={ref} type="checkbox" aria-label={f.label ?? "Tick to agree"} checked={values[f.id] === "true"} onChange={(e) => setValues((v) => ({ ...v, [f.id]: e.target.checked ? "true" : "" }))} style={style} className="absolute accent-ink outline outline-1 outline-ink" />;
@@ -65,6 +65,12 @@ export default function SignPage() {
         <p className="mt-4 max-w-[560px] text-muted">{s.for_self ? `For ${s.event.title}. ` : `You're signing for ${s.guest_name}, as their parent or guardian, so they can attend ${s.event.title}. `}Read it through, then tap each yellow box.</p>
         <LineField label="Your full legal name" className="my-8 max-w-[420px]" value={signer} maxLength={100} autoComplete="name" onChange={(e) => setName(e.target.value)} />
         {file.isError ? <p className="py-12 text-sm text-rose">The document didn&rsquo;t load. <button className="underline" onClick={() => void file.refetch()}>Try again</button></p> : file.data ? <PdfPages data={file.data} overlay={(p) => order.filter((f) => f.page === p).map(box)} /> : <Skeleton className="h-[60vh] w-full" />}
+        {order.some((f) => f.type === "text" || f.type === "checkbox") && (
+          <section className="mt-8 space-y-6 md:hidden">
+            <h2 className="text-2xl">Your <span className="font-serif font-medium italic text-rose">answers.</span></h2>
+            {order.map((f) => f.type === "text" ? <LineField key={f.id} id={`phone-${f.id}`} label={(f.label ?? "Your answer") + (f.required ? "" : " (optional)")} maxLength={500} value={values[f.id] ?? ""} onChange={(e) => setValues((v) => ({ ...v, [f.id]: e.target.value }))} /> : f.type === "checkbox" ? <Check key={f.id} id={`phone-${f.id}`} checked={values[f.id] === "true"} onChange={(on) => setValues((v) => ({ ...v, [f.id]: on ? "true" : "" }))}>{f.label ?? "I agree"}</Check> : null)}
+          </section>
+        )}
         <button className="mt-8 text-sm text-muted underline underline-offset-4 hover:text-rose" onClick={() => setDeclining(true)}>I don&rsquo;t want to sign this</button>
       </div>
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink bg-cream pb-[env(safe-area-inset-bottom)]">

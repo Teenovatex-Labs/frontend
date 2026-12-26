@@ -11,6 +11,7 @@ import { calendarUrl, dayNumber, monthName, span, weekday } from "@/lib/eventTim
 import { useEventBase } from "@/lib/eventSite";
 import Skeleton from "@/components/ui/Skeleton";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import QuestionFields from "@/components/hosted/QuestionFields";
 import { LineArea } from "@/components/hosted/Field";
 import { Message } from "@/components/hosted/EventView";
 
@@ -23,8 +24,9 @@ export default function TicketPage() {
   const { token } = useParams<{ token: string }>();
   const base = useEventBase();
   const [leaving, setLeaving] = useState(false);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
   const q = useQuery({ queryKey: keys.hosted("ticket", token), queryFn: () => eventSiteApi.ticket(token) });
-  const reply = useMutation({ mutationFn: (going: boolean) => eventSiteApi.reply(token, going), onSuccess: () => { setLeaving(false); void q.refetch(); } });
+  const reply = useMutation({ mutationFn: (going: boolean) => eventSiteApi.reply(token, going, answers), onSuccess: () => { setLeaving(false); void q.refetch(); } });
   if (q.isPending) return <main className="wrap py-10"><Skeleton className="mx-auto h-[480px] max-w-[760px]" /></main>;
   if (q.isError) return <Message title={q.error instanceof ApiError && q.error.status === 404 ? "This ticket link doesn't work." : "That didn't load."}>Open the link from your most recent email, or ask the organizers to send it again.</Message>;
   const { event: e, guest: g, documents } = q.data;
@@ -37,7 +39,12 @@ export default function TicketPage() {
       <main className="wrap flex-1 py-[10vh]">
         <h1 className="text-[clamp(44px,8vw,104px)] leading-[.95]">{a}<br /><span className="font-serif font-medium italic text-rose">{b}</span></h1>
         <p className="mt-8 text-lg"><Link href={`${base}/${e.slug}`} className="font-semibold underline underline-offset-4">{e.title}</Link><br /><span className="text-muted">{weekday(e.starts_at, e.timezone)} {dayNumber(e.starts_at, e.timezone)} {monthName(e.starts_at, e.timezone)}, {span(e)}</span></p>
-        {g.status === "invited" && !e.is_over && <div className="mt-8 flex gap-3"><button className="btn disabled:opacity-60" disabled={reply.isPending} onClick={() => reply.mutate(true)}>I&rsquo;ll be there</button><button className="btn-secondary disabled:opacity-60" disabled={reply.isPending} onClick={() => reply.mutate(false)}>I can&rsquo;t make it</button></div>}
+        {g.status === "invited" && !e.is_over && (
+          <form className="mt-10 max-w-[560px] space-y-7" onSubmit={(ev) => { ev.preventDefault(); reply.mutate(true); }}>
+            <QuestionFields questions={q.data.questions} answers={answers} onAnswer={(id, v) => setAnswers((a) => ({ ...a, [id]: v }))} />
+            <div className="flex flex-wrap gap-3"><button type="submit" className="btn disabled:opacity-60" disabled={reply.isPending}>I&rsquo;ll be there</button><button type="button" className="btn-secondary disabled:opacity-60" disabled={reply.isPending} onClick={() => reply.mutate(false)}>I can&rsquo;t make it</button></div>
+          </form>
+        )}
         {error}
       </main>
     );

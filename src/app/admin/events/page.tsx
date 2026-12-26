@@ -26,7 +26,7 @@ export default function EventsAdmin() {
     <>
       <div className="flex items-end justify-between gap-4">
         <h1 className="text-[44px] md:text-[64px]">Events</h1>
-        {q.data?.can_create && <button className="btn btn-sm" onClick={() => setCreating(true)}>New event</button>}
+        {q.data?.can_create && <div className="flex items-center gap-5"><Link href="/admin/events/people" className="text-sm underline underline-offset-4 hover:text-rose">People</Link><button className="btn btn-sm" onClick={() => setCreating(true)}>New event</button></div>}
       </div>
       <div className="mt-10">
         {q.isPending ? <Skeleton className="h-40 w-full" /> : q.isError ? <Empty>The events didn&rsquo;t load. <button className="underline" onClick={() => void q.refetch()}>Try again</button></Empty>
@@ -77,7 +77,7 @@ function Create({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <Dialog open={open} onClose={onClose} title="New event">
       <form onSubmit={submit} className="space-y-6">
-        <CoverPicker file={cover} onPick={(x) => { setCover(x); setError(null); }} className="w-44" />
+        <CoverPicker file={cover} onPick={(x) => { setCover(x); setError(null); }} />
         <LineField label="Name" required minLength={3} maxLength={120} value={f.title} onChange={set("title")} disabled={!!made} />
         <LineField label="Starts" hint="Lagos time" type="datetime-local" required value={f.starts} onChange={set("starts")} disabled={!!made} />
         <LineField label="Place or meeting link (optional)" maxLength={300} value={f.location} onChange={set("location")} disabled={!!made} />

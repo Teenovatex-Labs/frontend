@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { hostedAdminApi, type EventQuestion, type HostedEvent } from "@/lib/services";
+import { hostedAdminApi, type HostedEvent } from "@/lib/services";
 import { fromLocalInput, toLocalInput } from "@/lib/eventTime";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import CoverPicker from "@/components/hosted/admin/CoverPicker";
@@ -12,7 +12,7 @@ import { text, useAct, useEvent } from "@/components/hosted/admin/shared";
 const start = (e: HostedEvent) => ({
   title: e.title, description: e.description, starts: toLocalInput(e.starts_at, e.timezone), ends: e.ends_at ? toLocalInput(e.ends_at, e.timezone) : "", location: e.location ?? "", capacity: e.capacity ? String(e.capacity) : "", slug: e.slug,
   hide_location: e.hide_location, listed: e.listed, registration_open: e.registration_open, approval_required: e.approval_required, waitlist_enabled: e.waitlist_enabled, show_guests: e.show_guests,
-  auto_reminders: e.auto_reminders, feedback_email: e.feedback_email, sign_reminder_days: String(e.sign_reminder_days), questions: e.questions,
+  auto_reminders: e.auto_reminders, feedback_email: e.feedback_email, sign_reminder_days: String(e.sign_reminder_days),
 });
 type Form = ReturnType<typeof start>;
 type Switch = { [K in keyof Form]: Form[K] extends boolean ? K : never }[keyof Form];
@@ -30,22 +30,20 @@ export default function DetailsPage() {
   const was = start(e);
   const moved = f.starts !== was.starts || f.location.trim() !== was.location;
   const tell = moved && e.status === "published" && counts.approved > 0;
-  const ask = (i: number, patch: Partial<EventQuestion>) => setF((s) => ({ ...s, questions: s.questions.map((q, n) => (n === i ? { ...q, ...patch } : q)) }));
 
   const submit = (ev: FormEvent) => {
     ev.preventDefault();
     if (f.ends && f.ends <= f.starts) return setError("It has to end after it starts.");
     setError(null);
-    const questions = f.questions.map((q) => ({ ...q, options: q.type === "select" ? (q.options ?? []).map((o) => o.trim()).filter(Boolean) : undefined }));
     act.mutate({
-      run: () => hostedAdminApi.update(e.id, { title: f.title, description: f.description, location: f.location.trim() || null, capacity: f.capacity ? Number(f.capacity) : null, slug: f.slug, starts_at: fromLocalInput(f.starts, e.timezone), ends_at: f.ends ? fromLocalInput(f.ends, e.timezone) : null, hide_location: f.hide_location, listed: f.listed, registration_open: f.registration_open, approval_required: f.approval_required, waitlist_enabled: f.waitlist_enabled, show_guests: f.show_guests, auto_reminders: f.auto_reminders, feedback_email: f.feedback_email, sign_reminder_days: Number(f.sign_reminder_days), questions, ...(tell && { notify }) }),
+      run: () => hostedAdminApi.update(e.id, { title: f.title, description: f.description, location: f.location.trim() || null, capacity: f.capacity ? Number(f.capacity) : null, slug: f.slug, starts_at: fromLocalInput(f.starts, e.timezone), ends_at: f.ends ? fromLocalInput(f.ends, e.timezone) : null, hide_location: f.hide_location, listed: f.listed, registration_open: f.registration_open, approval_required: f.approval_required, waitlist_enabled: f.waitlist_enabled, show_guests: f.show_guests, auto_reminders: f.auto_reminders, feedback_email: f.feedback_email, sign_reminder_days: Number(f.sign_reminder_days), ...(tell && { notify }) }),
       done: tell && notify ? "Saved. We're telling the guests." : "Saved.",
     });
   };
 
   return (
     <form onSubmit={submit} className="space-y-14">
-      <div className="grid grid-cols-1 gap-10 md:grid-cols-[240px_1fr]">
+      <div className="grid grid-cols-1 gap-10">
         <div><CoverPicker current={e.cover_url} onPick={(file) => act.mutate({ run: () => hostedAdminApi.cover(e.id, file), done: "Cover updated." })} />{!e.cover_url && <p className="mt-3 text-sm text-rose">Needed before you can publish.</p>}</div>
         <div className="space-y-7">
           <LineField label="Name" required minLength={3} maxLength={120} value={f.title} onChange={set("title")} />
@@ -64,18 +62,6 @@ export default function DetailsPage() {
         {f.capacity && toggle("waitlist_enabled", "Keep a waitlist when it's full")}
         {toggle("listed", "Show on the events page", "Off means only people with the link can find it.")}
         {toggle("show_guests", "Show how many are going", "Names appear only for guests who chose to be shown.")}
-        <div className="space-y-6 pt-2">
-          {f.questions.map((q, i) => (
-            <div key={q.id} className="grid items-end gap-x-6 gap-y-4 border-t border-line pt-5 sm:grid-cols-[1fr_150px_auto]">
-              <LineField label={`Question ${i + 1}`} required minLength={2} maxLength={200} value={q.label} onChange={(x) => ask(i, { label: x.target.value })} />
-              <LineSelect label="Answer" value={q.type} onChange={(v) => ask(i, { type: v as EventQuestion["type"] })} options={[{ value: "text", label: "Text" }, { value: "select", label: "Choices" }, { value: "checkbox", label: "Tick box" }]} />
-              <button type="button" className={`${text} pb-2`} onClick={() => setF((s) => ({ ...s, questions: s.questions.filter((_, n) => n !== i) }))}>Remove</button>
-              {q.type === "select" && <LineArea label="Choices, one per line" rows={3} required className="sm:col-span-3" value={(q.options ?? []).join("\n")} onChange={(x) => ask(i, { options: x.target.value.split("\n") })} />}
-              <Check checked={q.required} onChange={(required) => ask(i, { required })}>Required</Check>
-            </div>
-          ))}
-          {f.questions.length < 20 && <button type="button" className={text} onClick={() => setF((s) => ({ ...s, questions: [...s.questions, { id: crypto.randomUUID().slice(0, 8), label: "", type: "text", required: false }] }))}>Ask guests a question</button>}
-        </div>
       </Section>
 
       <Section title="Automatic emails">
@@ -96,7 +82,7 @@ export default function DetailsPage() {
         {access === "staff" && <button type="button" className={`${text} text-rose`} onClick={() => setAsking("delete")}>Delete event</button>}
       </div>
       <ConfirmDialog open={asking === "cancel"} onClose={() => setAsking(null)} title="Cancel the event?" confirmLabel="Cancel event" cancelLabel="Keep it" tone="danger" pending={act.isPending} onConfirm={() => act.mutate({ run: () => hostedAdminApi.update(e.id, { status: "cancelled" }), done: "Cancelled. We're telling everyone." }, { onSuccess: () => setAsking(null) })}>Every guest, and the parents of anyone under 18, gets an email. Scheduled emails stop.</ConfirmDialog>
-      <ConfirmDialog open={asking === "delete"} onClose={() => setAsking(null)} title="Delete everything?" confirmLabel="Delete" tone="danger" pending={act.isPending} onConfirm={() => act.mutate({ run: () => hostedAdminApi.remove(e.id), done: "Deleted." }, { onSuccess: () => router.push("/admin/events") })}>The guest list and every signed document are erased for good, and guests are not told. To call it off, cancel it instead.</ConfirmDialog>
+      <ConfirmDialog open={asking === "delete"} onClose={() => setAsking(null)} title="Delete everything?" confirmLabel="Delete" tone="danger" pending={act.isPending} onConfirm={() => act.mutate({ run: async () => { await hostedAdminApi.remove(e.id); router.replace("/admin/events"); }, done: "Deleted. It's off the public site." })}>The guest list and every signed document are erased for good, and guests are not told. Their names stay under People. To call it off, cancel it instead.</ConfirmDialog>
     </form>
   );
 }
