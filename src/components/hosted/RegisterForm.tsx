@@ -4,7 +4,10 @@ import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api";
 import { eventSiteApi, type PublicEvent } from "@/lib/services";
-import { Check, LineField, LineSelect } from "./Field";
+import { Check, LineField } from "./Field";
+import CalendarButton from "./CalendarButton";
+import MoreEvents from "./MoreEvents";
+import QuestionFields from "./QuestionFields";
 
 const DONE: Record<string, [string, string]> = {
   approved: ["You're on the list.", "Your ticket is in your inbox. It has the QR code we scan at the door."],
@@ -27,7 +30,7 @@ export default function RegisterForm({ event: e }: { event: PublicEvent }) {
 
   if (save.isSuccess) {
     const [title, body] = DONE[save.data.status] ?? DONE.pending;
-    return <div role="status"><h2 className="text-[36px]"><span className="highlight font-serif font-medium italic">{title}</span></h2><p className="mt-4 max-w-[460px] text-muted">{body}{age === "minor" && save.data.status === "approved" ? ` If there is a form to sign, it goes to ${f.guardian_name.trim().split(/\s+/)[0]}.` : ""}</p><p className="mt-3 text-sm text-muted">Nothing after a few minutes? Check your spam folder.</p></div>;
+    return <div role="status"><h2 className="text-[36px]"><span className="highlight font-serif font-medium italic">{title}</span></h2><p className="mt-4 max-w-[460px] text-muted">{body}{age === "minor" && save.data.status === "approved" ? ` If there is a form to sign, it goes to ${f.guardian_name.trim().split(/\s+/)[0]}.` : ""}</p><p className="mt-3 text-sm text-muted">Nothing after a few minutes? Check your spam folder.</p><div className="mt-8 flex flex-wrap items-center gap-3">{save.data.status === "approved" && <CalendarButton event={e} file={`${e.slug}/event.ics`} />}<MoreEvents className="btn-sm" /></div></div>;
   }
 
   const full = e.spots_left === 0;
@@ -57,9 +60,7 @@ export default function RegisterForm({ event: e }: { event: PublicEvent }) {
             <LineField label="Their email" type="email" required value={f.guardian_email} onChange={set("guardian_email")} />
           </div>
         )}
-        {e.questions?.map((q) => q.type === "text" ? <LineField key={q.id} label={q.label + (q.required ? "" : " (optional)")} required={q.required} maxLength={1000} value={answers[q.id] ?? ""} onChange={(ev) => answer(q.id, ev.target.value)} />
-          : q.type === "select" ? <LineSelect key={q.id} label={q.label + (q.required ? "" : " (optional)")} value={answers[q.id] ?? ""} onChange={(v) => answer(q.id, v)} options={[{ value: "", label: "Choose one" }, ...(q.options ?? []).map((o) => ({ value: o, label: o }))]} />
-          : <Check key={q.id} checked={answers[q.id] === "true"} onChange={(v) => answer(q.id, v ? "true" : "")}>{q.label}</Check>)}
+        <QuestionFields questions={e.questions ?? []} answers={answers} onAnswer={answer} />
         <Check checked={showName} onChange={setShowName}>Show my first name on the guest list<span className="block text-sm text-muted">Everyone who opens this page would see it. You can leave it off.</span></Check>
         <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={f.website} onChange={set("website")} className="absolute -left-[9999px]" />
       </div>

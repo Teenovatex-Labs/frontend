@@ -2,6 +2,8 @@ import { alfredController } from "@/lib/alfred";
 import type { Role } from "@/lib/roles";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
+/** A full API address, for links the browser opens itself. */
+export const apiUrl = (path: string) => `${API_URL}${path}`;
 const REFRESH_TOKEN_KEY = "tx_refresh_token";
 
 let accessToken: string | null = null;

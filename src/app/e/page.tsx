@@ -12,7 +12,7 @@ import Crowd from "@/components/hosted/Crowd";
 // The front page of the event site: everything coming up, soonest first. The date is the biggest thing on each row.
 export default function EventsHome() {
   const base = useEventBase();
-  const q = useQuery({ queryKey: keys.hosted("public"), queryFn: eventSiteApi.list });
+  const q = useQuery({ queryKey: keys.hosted("public"), queryFn: eventSiteApi.list, staleTime: 0, refetchInterval: 10_000 });
   const [first, ...rest] = q.data?.upcoming ?? [];
 
   return (
@@ -38,34 +38,34 @@ export default function EventsHome() {
   );
 }
 
-const Cover = ({ e, className }: { e: PublicEvent; className: string }) => (e.cover_url ? <img src={e.cover_url} alt="" className={`aspect-square object-cover ${className}`} /> : null);
+const Cover = ({ e, className }: { e: PublicEvent; className: string }) => (e.cover_url ? <img src={e.cover_url} alt="" className={`aspect-[2/1] object-cover ${className}`} /> : null);
 
 function Lead({ e, href }: { e: PublicEvent; href: string }) {
   return (
-    <Link href={href} className="group grid gap-8 border-b border-line py-10 md:grid-cols-[1.4fr_1fr] md:gap-12">
-      <div className="order-2 flex flex-col justify-between gap-8 md:order-1">
+    <Link href={href} className="group block border-b border-line py-8 md:py-10">
+      <Cover e={e} className="w-full border border-ink md:aspect-[5/2]" />
+      <div className="mt-7 grid grid-cols-1 gap-x-12 gap-y-6 md:mt-10 md:grid-cols-[auto_1fr]">
         <div className="flex items-end gap-4">
-          <span className="font-serif text-[clamp(110px,17vw,230px)] font-medium italic leading-[.74] tracking-[-0.06em]">{dayNumber(e.starts_at, e.timezone)}</span>
+          <span className="font-serif text-[clamp(96px,13vw,180px)] font-medium italic leading-[.76] tracking-[-0.06em]">{dayNumber(e.starts_at, e.timezone)}</span>
           <span className="pb-1 text-lg font-semibold leading-tight">{monthName(e.starts_at, e.timezone)}<br /><span className="font-normal text-muted">{weekday(e.starts_at, e.timezone)}</span></span>
         </div>
-        <div>
-          <h2 className="text-[clamp(30px,4vw,48px)] underline-offset-[6px] group-hover:underline group-hover:decoration-2">{e.title}</h2>
+        <div className="min-w-0 md:justify-self-end md:text-right">
+          <h2 className="break-words text-[clamp(30px,4.4vw,56px)] underline-offset-[6px] group-hover:underline group-hover:decoration-2">{e.title}</h2>
           <p className="mt-3 text-muted">{span(e)}{e.location ? ` · ${e.location}` : ""}</p>
-          <div className="mt-4"><Crowd event={e} /></div>
+          <div className="mt-4 flex md:justify-end"><Crowd event={e} /></div>
         </div>
       </div>
-      <Cover e={e} className="order-1 w-full border border-ink md:order-2" />
     </Link>
   );
 }
 
 function Row({ e, href }: { e: PublicEvent; href: string }) {
   return (
-    <Link href={href} className="group grid grid-cols-[64px_1fr] items-center gap-x-5 border-b border-line py-6 md:grid-cols-[110px_1fr_auto_88px] md:gap-x-8">
+    <Link href={href} className="group grid grid-cols-[64px_1fr] items-center gap-x-5 border-b border-line py-6 md:grid-cols-[110px_1fr_auto_150px] md:gap-x-8">
       <span className="flex flex-col"><span className="font-serif text-[46px] font-medium italic leading-[.9] tracking-[-0.05em] md:text-[60px]">{dayNumber(e.starts_at, e.timezone)}</span><span className="text-xs font-semibold">{monthName(e.starts_at, e.timezone, "short")}</span></span>
-      <span><span className="block text-xl font-semibold tracking-[-0.03em] underline-offset-4 group-hover:underline md:text-2xl">{e.title}</span><span className="text-sm text-muted">{weekday(e.starts_at, e.timezone)}, {span(e)}</span></span>
+      <span className="min-w-0"><span className="block break-words text-xl font-semibold tracking-[-0.03em] underline-offset-4 group-hover:underline md:text-2xl">{e.title}</span><span className="text-sm text-muted">{weekday(e.starts_at, e.timezone)}, {span(e)}</span></span>
       <span className="hidden md:block"><Crowd event={e} compact /></span>
-      <Cover e={e} className="hidden w-[88px] md:block" />
+      <Cover e={e} className="hidden w-[150px] md:block" />
     </Link>
   );
 }

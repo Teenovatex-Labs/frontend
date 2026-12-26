@@ -5,12 +5,16 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api";
-import { eventSiteApi } from "@/lib/services";
+import { eventSiteApi, type PublicEvent } from "@/lib/services";
+import { saveTicketImage } from "@/lib/ticketImage";
 import { keys } from "@/lib/labs";
-import { calendarUrl, dayNumber, monthName, span, weekday } from "@/lib/eventTime";
+import { dayNumber, monthName, span, weekday } from "@/lib/eventTime";
 import { useEventBase } from "@/lib/eventSite";
 import Skeleton from "@/components/ui/Skeleton";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import CalendarButton from "@/components/hosted/CalendarButton";
+import MoreEvents from "@/components/hosted/MoreEvents";
+import QuestionFields from "@/components/hosted/QuestionFields";
 import { LineArea } from "@/components/hosted/Field";
 import { Message } from "@/components/hosted/EventView";
 
@@ -23,8 +27,9 @@ export default function TicketPage() {
   const { token } = useParams<{ token: string }>();
   const base = useEventBase();
   const [leaving, setLeaving] = useState(false);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
   const q = useQuery({ queryKey: keys.hosted("ticket", token), queryFn: () => eventSiteApi.ticket(token) });
-  const reply = useMutation({ mutationFn: (going: boolean) => eventSiteApi.reply(token, going), onSuccess: () => { setLeaving(false); void q.refetch(); } });
+  const reply = useMutation({ mutationFn: (going: boolean) => eventSiteApi.reply(token, going, answers), onSuccess: () => { setLeaving(false); void q.refetch(); } });
   if (q.isPending) return <main className="wrap py-10"><Skeleton className="mx-auto h-[480px] max-w-[760px]" /></main>;
   if (q.isError) return <Message title={q.error instanceof ApiError && q.error.status === 404 ? "This ticket link doesn't work." : "That didn't load."}>Open the link from your most recent email, or ask the organizers to send it again.</Message>;
   const { event: e, guest: g, documents } = q.data;
@@ -37,8 +42,14 @@ export default function TicketPage() {
       <main className="wrap flex-1 py-[10vh]">
         <h1 className="text-[clamp(44px,8vw,104px)] leading-[.95]">{a}<br /><span className="font-serif font-medium italic text-rose">{b}</span></h1>
         <p className="mt-8 text-lg"><Link href={`${base}/${e.slug}`} className="font-semibold underline underline-offset-4">{e.title}</Link><br /><span className="text-muted">{weekday(e.starts_at, e.timezone)} {dayNumber(e.starts_at, e.timezone)} {monthName(e.starts_at, e.timezone)}, {span(e)}</span></p>
-        {g.status === "invited" && !e.is_over && <div className="mt-8 flex gap-3"><button className="btn disabled:opacity-60" disabled={reply.isPending} onClick={() => reply.mutate(true)}>I&rsquo;ll be there</button><button className="btn-secondary disabled:opacity-60" disabled={reply.isPending} onClick={() => reply.mutate(false)}>I can&rsquo;t make it</button></div>}
+        {g.status === "invited" && !e.is_over && (
+          <form className="mt-10 max-w-[560px] space-y-7" onSubmit={(ev) => { ev.preventDefault(); reply.mutate(true); }}>
+            <QuestionFields questions={q.data.questions} answers={answers} onAnswer={(id, v) => setAnswers((a) => ({ ...a, [id]: v }))} />
+            <div className="flex flex-wrap gap-3"><button type="submit" className="btn disabled:opacity-60" disabled={reply.isPending}>I&rsquo;ll be there</button><button type="button" className="btn-secondary disabled:opacity-60" disabled={reply.isPending} onClick={() => reply.mutate(false)}>I can&rsquo;t make it</button></div>
+          </form>
+        )}
         {error}
+        {g.status !== "invited" && <MoreEvents className="mt-10" />}
       </main>
     );
   }
@@ -51,12 +62,13 @@ export default function TicketPage() {
           <div className="flex items-end gap-3"><span className="font-serif text-[104px] font-medium italic leading-[.76] tracking-[-0.06em]">{dayNumber(e.starts_at, e.timezone)}</span><span className="font-semibold leading-tight">{monthName(e.starts_at, e.timezone)}<br /><span className="font-normal text-muted">{weekday(e.starts_at, e.timezone)}</span></span></div>
           <h1 className="mt-8 text-[clamp(28px,4vw,42px)]">{e.title}</h1>
           <p className="mt-4 leading-relaxed">{span(e)}<br />{e.location ?? <span className="text-muted">Place to be announced</span>}</p>
-          <a href={calendarUrl(e)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm font-medium underline underline-offset-4">Add to calendar</a>
+          <CalendarButton event={e} file={`ticket/${token}/event.ics`} className="mt-6" />
         </div>
         <div className="flex flex-col items-center justify-center border-t border-dashed border-ink p-6 md:border-l md:border-t-0">
           <Qr value={g.code!} />
           <p className="mt-4 text-center font-semibold leading-tight">{g.full_name}</p>
           <p className="mt-1 font-mono text-sm tracking-[.14em] text-muted">{g.code}</p>
+          <SaveTicket event={e} name={g.full_name} code={g.code!} />
           {g.checked_in_at && <p className="mt-3 bg-yellow px-2 text-sm font-medium">Checked in</p>}
         </div>
       </article>
@@ -72,6 +84,7 @@ export default function TicketPage() {
         )}
         {e.is_over ? <Feedback token={token} given={g.feedback_rating} /> : !g.checked_in_at && <button className="mt-10 text-sm text-muted underline underline-offset-4 hover:text-rose" onClick={() => setLeaving(true)}>I can&rsquo;t make it any more</button>}
         {error}
+        <div className="mt-14 border-t border-line pt-8"><MoreEvents /></div>
       </div>
       <ConfirmDialog open={leaving} onClose={() => setLeaving(false)} title="Give up your place?" confirmLabel="Give it up" cancelLabel="Keep it" tone="danger" pending={reply.isPending} onConfirm={() => reply.mutate(false)}>Someone on the waitlist may get it straight away, so you might not be able to take it back.</ConfirmDialog>
     </main>
@@ -82,6 +95,11 @@ function Qr({ value }: { value: string }) {
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => { void import("qrcode").then((m) => m.toDataURL(value, { margin: 1, width: 480, errorCorrectionLevel: "M" })).then(setSrc); }, [value]);
   return src ? <img src={src} alt="Your ticket's QR code" className="w-full max-w-[220px]" /> : <Skeleton className="aspect-square w-full max-w-[220px]" />;
+}
+
+function SaveTicket({ event, name, code }: { event: PublicEvent; name: string; code: string }) {
+  const save = useMutation({ mutationFn: () => saveTicketImage(event, name, code) });
+  return <><button className="btn btn-sm mt-5 disabled:opacity-60" disabled={save.isPending} onClick={() => save.mutate()}>Save QR code</button>{save.isError && <p role="alert" className="mt-2 text-center text-sm text-rose">That didn&rsquo;t save. Take a screenshot instead.</p>}</>;
 }
 
 function Feedback({ token, given }: { token: string; given: number | null }) {

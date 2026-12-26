@@ -1,9 +1,9 @@
-import { fetchFile, request } from "@/lib/api";
+import { apiUrl, fetchFile, request } from "@/lib/api";
 import { authed, json, write } from "./_util";
 
 export type GuestStatus = "invited" | "pending" | "approved" | "waitlisted" | "declined" | "cancelled";
 export type SignatureStatus = "sent" | "viewed" | "signed" | "declined" | "voided";
-export type EventQuestion = { id: string; label: string; type: "text" | "select" | "checkbox"; required: boolean; options?: string[] };
+export type EventQuestion = { id: string; label: string; type: "text" | "long" | "select" | "multi" | "checkbox" | "phone" | "link"; hint?: string; required: boolean; options?: string[] };
 
 export type PublicEvent = {
   slug: string; title: string; description: string; starts_at: string; ends_at: string | null; timezone: string;
@@ -14,6 +14,7 @@ export type PublicEvent = {
 export type RegisterInput = { full_name: string; email: string; is_minor: boolean; guardian_name?: string; guardian_email?: string; answers: Record<string, string>; show_name?: boolean; website?: string };
 export type Ticket = {
   event: PublicEvent;
+  questions: EventQuestion[];
   guest: { full_name: string; status: GuestStatus; code: string | null; checked_in_at: string | null; feedback_rating: number | null };
   documents: { title: string; required: boolean; status: SignatureStatus; by_guardian: boolean; signer_name: string; sign_token: string | null }[];
 };
@@ -27,13 +28,15 @@ export type Signing = {
 };
 export type SignInput = { name: string; consent: true; signature: string; initials?: string; values: Record<string, string> };
 
+export const hostedFileUrl = (path: string) => apiUrl(`/hosted-events/${path}`);
+
 // The public site. Nobody signs in: a ticket or signing link is its own key.
 export const eventSiteApi = {
   list: () => request<{ upcoming: PublicEvent[]; past: PublicEvent[] }>("/hosted-events"),
   get: (slug: string) => request<PublicEvent>(`/hosted-events/${encodeURIComponent(slug)}`),
   register: (slug: string, data: RegisterInput) => request<{ status: GuestStatus }>(`/hosted-events/${encodeURIComponent(slug)}/register`, { method: "POST", body: json(data) }, { activity: false }),
   ticket: (token: string) => request<Ticket>(`/hosted-events/ticket/${token}`),
-  reply: (token: string, going: boolean) => request<{ status: GuestStatus }>(`/hosted-events/ticket/${token}/reply`, { method: "POST", body: json({ going }) }, { activity: false }),
+  reply: (token: string, going: boolean, answers: Record<string, string> = {}) => request<{ status: GuestStatus }>(`/hosted-events/ticket/${token}/reply`, { method: "POST", body: json({ going, answers }) }, { activity: false }),
   feedback: (token: string, data: { rating: number; text?: string }) => request<unknown>(`/hosted-events/ticket/${token}/feedback`, { method: "POST", body: json(data) }, { activity: false }),
   signing: (token: string) => request<Signing>(`/hosted-events/sign/${token}`),
   signingFile: (token: string) => fetchFile(`/hosted-events/sign/${token}/file`),
@@ -68,7 +71,8 @@ export type EventDocSignature = {
 };
 export type Audience = "past" | "checked_in" | "all" | "approved" | "pending" | "waitlisted" | "unsigned" | "guardians" | "organizers";
 export type Campaign = { id: string; audience: Audience; subject: string; body: string; next_send_at: string; repeat_days: number | null; repeat_until: string | null; runs: number; status: "scheduled" | "done" | "cancelled"; sent: number; failed: number; total: number };
-export type CampaignInput = { audience: Audience; subject: string; body: string; send_at?: string; repeat_days?: number; repeat_until?: string; test?: boolean };
+export type CampaignInput = { audience: Audience; subject: string; body: string; send_at?: string; repeat_days?: number; repeat_until?: string; test?: boolean; test_to?: string };
+export type EventPerson = Person & { first_seen: string; last_seen: string; events: number; visits: number; opted_out: boolean };
 export type TeamMember = { id: string; full_name: string; username: string; email: string; avatar_url: string | null; role: "cohost" | "checkin"; listed: boolean };
 
 const at = (id: string, rest = "") => `/hosted-events/manage/${id}${rest}`;
@@ -81,6 +85,9 @@ export type Person = { full_name: string; email: string; is_minor: boolean; guar
 export const hostedAdminApi = {
   list: () => request<{ can_create: boolean; events: HostedEventRow[] }>("/hosted-events/manage", {}, authed),
   create: (data: { title: string; starts_at: string; location?: string }) => send<HostedEvent>("/hosted-events/manage", "POST", data),
+  people: () => request<{ people: EventPerson[] }>("/hosted-events/manage/people", {}, authed),
+  messagePeople: (data: { emails?: string[]; subject: string; body: string; test?: boolean; test_to?: string }) => send<{ sent: number; skipped: number; to?: string }>("/hosted-events/manage/people/message", "POST", data),
+  forgetPerson: (email: string) => send(`/hosted-events/manage/people/${encodeURIComponent(email)}`, "DELETE"),
   get: (id: string) => request<HostedEventDetail>(at(id), {}, authed),
   update: (id: string, data: Partial<HostedEvent> & { notify?: boolean }) => send<HostedEvent>(at(id), "PATCH", data),
   remove: (id: string) => send(at(id), "DELETE"),
