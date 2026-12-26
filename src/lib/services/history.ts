@@ -11,6 +11,7 @@ export type WindowHistory = {
   decisions_publish_at: string;
   state: "upcoming" | "open" | "closed";
   released: boolean;
+  archived_at?: string | null;
   target_size: number | null;
   started: number;
   submitted: number;
