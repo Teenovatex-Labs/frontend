@@ -1,0 +1,106 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import { hostedAdminApi, type GuestStatus, type HostedGuest } from "@/lib/services";
+import { keys } from "@/lib/labs";
+import { stamp } from "@/lib/eventTime";
+import { saveFile } from "@/lib/savePdf";
+import Dialog from "@/components/ui/Dialog";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import Skeleton from "@/components/ui/Skeleton";
+import GuestForm from "@/components/hosted/admin/GuestForm";
+import { Empty, text, useAct, useEvent, Words } from "@/components/hosted/admin/shared";
+
+type Filter = "all" | "unsigned" | GuestStatus;
+const WORD: Record<GuestStatus, string> = { approved: "Going", pending: "Asked", waitlisted: "Waitlist", invited: "Invited", declined: "Declined", cancelled: "Cancelled" };
+
+export default function GuestsPage() {
+  const { event: e, counts, access } = useEvent();
+  const router = useRouter();
+  const act = useAct();
+  const [filter, setFilter] = useState<Filter>("all");
+  const [find, setFind] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const q = useQuery({ queryKey: keys.hosted("manage", e.id, "guests"), queryFn: () => hostedAdminApi.guests(e.id) });
+  useEffect(() => { if (access === "checkin") router.replace(`/admin/events/${e.id}/door`); }, [access, e.id, router]);
+
+  const all = q.data?.guests ?? [];
+  const term = find.trim().toLowerCase();
+  const rows = all.filter((g) => (filter === "all" ? g.status !== "declined" && g.status !== "cancelled" : filter === "unsigned" ? g.status === "approved" && !g.ready : g.status === filter) && (!term || `${g.full_name} ${g.email} ${g.guardian_name ?? ""} ${g.guardian_email ?? ""}`.toLowerCase().includes(term)));
+  const open = all.find((g) => g.id === openId);
+  const filters: { id: Filter; label: string }[] = [{ id: "all", label: "Everyone" }, ...(counts.unsigned ? [{ id: "unsigned" as const, label: `To sign ${counts.unsigned}` }] : []), ...(["approved", "pending", "waitlisted", "invited", "declined", "cancelled"] as const).filter((s) => counts[s] > 0).map((s) => ({ id: s, label: `${WORD[s]} ${counts[s]}` }))];
+  const pending = rows.filter((g) => g.status === "pending");
+
+  const csv = () => {
+    // A leading = + - or @ would run as a formula when the file is opened in a spreadsheet.
+    const cell = (v: unknown) => { const s = String(v ?? ""); return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replaceAll('"', '""')}"`; };
+    const head = ["Name", "Email", "Status", "Under 18", "Guardian", "Guardian email", "Signed", "Checked in", ...e.questions.map((x) => x.label), "Rating", "Feedback"];
+    const lines = rows.map((g) => [g.full_name, g.email, WORD[g.status], g.is_minor ? "Yes" : "No", g.guardian_name, g.guardian_email, g.ready ? "Yes" : "No", g.checked_in_at ? stamp(g.checked_in_at, e.timezone) : "", ...e.questions.map((x) => g.answers?.[x.id]), g.feedback_rating, g.feedback_text]);
+    saveFile(new Blob(["\ufeff" + [head, ...lines].map((l) => l.map(cell).join(",")).join("\r\n")], { type: "text/csv" }), `${e.slug}-guests.csv`);
+  };
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+        <Words label="Show" value={filter} onChange={setFilter} options={filters} />
+        <div className="flex items-center gap-5"><button className={text} onClick={csv} disabled={!rows.length}>Export</button><button className="btn btn-sm" onClick={() => setAdding(true)}>Add guest</button></div>
+      </div>
+      {all.length > 8 && <input type="search" aria-label="Find a guest" placeholder="Find a name or email" value={find} onChange={(x) => setFind(x.target.value)} className="mt-6 w-full border-b border-line bg-transparent py-2 outline-none placeholder:text-muted focus:border-rose" />}
+      {pending.length > 1 && filter === "pending" && <button className={`${text} mt-5`} disabled={act.isPending} onClick={() => act.mutate({ run: () => hostedAdminApi.setStatus(e.id, pending.map((g) => g.id), "approved"), done: `${pending.length} approved. We're emailing their tickets.` })}>Approve all {pending.length}</button>}
+      <div className="mt-6">
+        {q.isPending ? <Skeleton className="h-48 w-full" /> : q.isError ? <Empty>The guest list didn&rsquo;t load.</Empty> : !rows.length ? <Empty>{term ? "Nobody matches that." : "Nobody here yet."}</Empty> : (
+          <ul className="border-t border-line">
+            {rows.map((g) => (
+              <li key={g.id} className="flex items-center gap-4 border-b border-line">
+                <button className="grid min-w-0 flex-1 gap-x-6 py-3.5 text-left hover:text-rose sm:grid-cols-[1fr_1fr]" onClick={() => setOpenId(g.id)}>
+                  <span className="truncate font-medium">{g.full_name}</span><span className="truncate text-sm text-muted">{note(g, e.timezone)}</span>
+                </button>
+                {g.status === "pending" && <span className="flex gap-4"><button className={`${text} font-semibold`} disabled={act.isPending} onClick={() => act.mutate({ run: () => hostedAdminApi.setStatus(e.id, [g.id], "approved"), done: `${g.full_name} is in.` })}>Approve</button><button className={text} disabled={act.isPending} onClick={() => act.mutate({ run: () => hostedAdminApi.setStatus(e.id, [g.id], "declined"), done: "Declined." })}>Decline</button></span>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <Dialog open={adding} onClose={() => setAdding(false)} title="Add a guest"><GuestForm onDone={() => setAdding(false)} /></Dialog>
+      {open && <GuestCard key={open.id} guest={open} onClose={() => setOpenId(null)} />}
+    </>
+  );
+}
+
+const note = (g: HostedGuest, tz: string) => g.checked_in_at ? `Checked in, ${stamp(g.checked_in_at, tz)}` : g.status !== "approved" ? WORD[g.status] : g.unsigned.length ? `Waiting for ${g.is_minor ? "a parent" : "them"} to sign` : "Going";
+
+function GuestCard({ guest: g, onClose }: { guest: HostedGuest; onClose: () => void }) {
+  const { event: e } = useEvent();
+  const act = useAct();
+  const [mode, setMode] = useState<"view" | "edit" | "remove">("view");
+  const move = (status: "approved" | "declined" | "waitlisted" | "cancelled", done: string) => act.mutate({ run: () => hostedAdminApi.setStatus(e.id, [g.id], status), done });
+  if (mode === "remove") return <ConfirmDialog open onClose={() => setMode("view")} title={`Delete ${g.full_name}?`} confirmLabel="Delete" tone="danger" pending={act.isPending} onConfirm={() => act.mutate({ run: () => hostedAdminApi.removeGuest(e.id, g.id), done: "Deleted." }, { onSuccess: onClose })}>Their details, answers and any signed documents are erased for good. To free up the place and keep the record, cancel it instead.</ConfirmDialog>;
+  return (
+    <Dialog open onClose={onClose} title={g.full_name}>
+      {mode === "edit" ? <GuestForm guest={g} onDone={() => setMode("view")} /> : (
+        <>
+          <dl className="space-y-3 text-sm">
+            <Line k="Email">{g.email}</Line>
+            {g.is_minor && <Line k="Parent">{g.guardian_name}<br />{g.guardian_email}</Line>}
+            <Line k="Status">{note(g, e.timezone)}</Line>
+            <Line k="Ticket"><span className="font-mono">{g.code}</span></Line>
+            {e.questions.filter((x) => g.answers?.[x.id]).map((x) => <Line key={x.id} k={x.label}>{x.type === "checkbox" ? "Yes" : g.answers![x.id]}</Line>)}
+            {g.documents?.map((d) => <Line key={d.signature_id} k={d.title}>{d.status === "sent" ? "Not opened yet" : d.status === "viewed" ? "Opened, not signed" : d.status[0].toUpperCase() + d.status.slice(1)}</Line>)}
+            {g.feedback_rating && <Line k="Feedback">{g.feedback_rating} out of 5{g.feedback_text && <><br />{g.feedback_text}</>}</Line>}
+          </dl>
+          <div className="mt-7 flex flex-wrap gap-x-5 gap-y-3 border-t border-line pt-5">
+            {g.status !== "approved" && <button className={`${text} font-semibold`} disabled={act.isPending} onClick={() => move("approved", "They're in. We're emailing the ticket.")}>Give a place</button>}
+            {g.status === "approved" && <button className={text} disabled={act.isPending} onClick={() => act.mutate({ run: () => hostedAdminApi.resendTicket(e.id, g.id), done: "Ticket sent again." })}>Resend ticket</button>}
+            <button className={text} onClick={() => setMode("edit")}>Edit</button>
+            {g.status === "approved" && <button className={text} disabled={act.isPending} onClick={() => move("cancelled", "Place cancelled.")}>Cancel place</button>}
+            <button className={`${text} text-rose`} onClick={() => setMode("remove")}>Delete</button>
+          </div>
+        </>
+      )}
+    </Dialog>
+  );
+}
+const Line = ({ k, children }: { k: string; children: React.ReactNode }) => <div className="grid grid-cols-[110px_1fr] gap-3"><dt className="text-muted">{k}</dt><dd className="min-w-0 break-words">{children}</dd></div>;

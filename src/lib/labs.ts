@@ -1,3 +1,4 @@
+import { hostedEventsKeys } from "./keys/hostedEvents";
 import { labsKeys } from "./keys/labs";
 import { votesKeys } from "./keys/votes";
 import { pointsKeys } from "./keys/points";
@@ -49,6 +50,7 @@ export const keys = {
   ...adminKeys,
   ...eventsKeys,
   ...learnKeys,
+  ...hostedEventsKeys,
 };
 
 export const timeAgo = (iso: string, now = Date.now()) => {

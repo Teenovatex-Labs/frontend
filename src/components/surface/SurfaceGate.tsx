@@ -24,10 +24,12 @@ type Props = {
   signIn: ReactNode;
   /** Live counts keyed by NavItem.badge. */
   badges?: Record<string, number>;
+  /** Folds the menu behind a button, for pages that need the room (the event door on a phone). */
+  quiet?: boolean;
   children: ReactNode;
 };
 
-export default function SurfaceGate({ surface, signIn, badges = {}, children }: Props) {
+export default function SurfaceGate({ surface, signIn, badges = {}, quiet = false, children }: Props) {
   const { user, loading, logout } = useAuth();
   const pathname = usePathname() ?? surface.home;
 
@@ -52,6 +54,25 @@ export default function SurfaceGate({ surface, signIn, badges = {}, children }: 
   const nav = visibleNav(surface.nav, allowed);
   const needed = permissionForPath(surface.nav, pathname, surface.home);
   const pageAllowed = !needed || allowed(needed);
+
+  if (quiet && pageAllowed) {
+    return (
+      <div className="min-h-screen bg-cream">
+        <header className="mx-auto flex max-w-[1100px] items-center justify-between gap-4 px-5 py-4 md:px-10">
+          <Link href={surface.home} className="font-semibold tracking-tight">TeenovateX <span className="font-serif font-normal italic text-rose">{surface.label}</span></Link>
+          <details key={pathname} className="relative text-sm">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center font-medium underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">Menu</summary>
+            <nav aria-label={`${surface.label} sections`} className="absolute right-0 top-full z-50 grid w-[min(340px,calc(100vw-40px))] grid-cols-2 gap-x-6 border border-ink bg-white p-5">
+              {nav.map((n) => <Link key={n.href} href={n.href} aria-current={isActive(n, pathname, surface.home) ? "page" : undefined} className="py-2 hover:text-rose aria-[current=page]:font-semibold">{n.label}</Link>)}
+              <Link href="/home" className="mt-2 border-t border-line pt-3 hover:text-rose">App</Link>
+              <button onClick={signOut} className="mt-2 border-t border-line pt-3 text-left hover:text-rose">Sign out</button>
+            </nav>
+          </details>
+        </header>
+        <main className="mx-auto max-w-[1100px] px-5 pb-16 pt-6 md:px-10">{children}</main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-cream">

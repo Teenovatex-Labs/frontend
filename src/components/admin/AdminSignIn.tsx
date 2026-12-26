@@ -33,7 +33,7 @@ export default function AdminSignIn() {
           TeenovateX <span className="font-serif font-normal italic text-rose">Admin</span>
         </p>
         <h1 className="mt-5 text-[30px] leading-tight tracking-[-0.03em]">Team sign in</h1>
-        <p className="mt-2 text-sm text-muted">For moderators and admins only.</p>
+        <p className="mt-2 text-sm text-muted">For the team and event organizers.</p>
 
         <label className="mt-6 block text-sm font-medium">
           Email
