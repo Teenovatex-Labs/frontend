@@ -24,6 +24,12 @@ const rows = [
   ["admin.teenovatex.org", "/admin/applications", "", { type: "next" }],
   ["admin.teenovatex.org", "/login", "", { type: "next" }],
   ["admin.teenovatex.org", "/dashboard", "", R("redirect", "/home", 308)],
+  // the public event site
+  ["events.teenovatex.org", "/", "", R("rewrite", "/e")],
+  ["events.teenovatex.org", "/build-day", "?x=1", R("rewrite", "/e/build-day?x=1")],
+  ["events.teenovatex.org", "/sign/abc_def", "", R("rewrite", "/e/sign/abc_def")],
+  ["events.localhost:3000", "/", "", R("rewrite", "/e")],
+  ["app.teenovatex.org", "/events", "", { type: "next" }],
   // tutors / partners are disabled placeholders
   ["tutors.teenovatex.org", "/classes", "", { type: "next" }],
   ["partners.teenovatex.org", "/", "", { type: "next" }],
