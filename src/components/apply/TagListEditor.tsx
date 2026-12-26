@@ -5,7 +5,7 @@ import { XIcon } from "@animateicons/react/lucide/x-icon";
 
 const MAX_ITEMS = 16;
 
-/** A simple "type and press Enter" list of short tags, e.g. interests or skills. */
+/** Enter adds a list of tags; commas keep multiword phrases together. */
 export default function TagListEditor({
   label,
   value,
@@ -20,14 +20,22 @@ export default function TagListEditor({
   const [draft, setDraft] = useState("");
 
   const add = () => {
-    const v = draft.trim();
-    if (!v || value.length >= MAX_ITEMS || value.includes(v)) return;
-    onChange([...value, v]);
+    const entries = (draft.includes(",") ? draft.split(",") : draft.split(/\s+/))
+      .map((entry) => entry.trim())
+      .filter(Boolean);
+    if (!entries.length) return;
+    const next = [...value];
+    for (const entry of entries) {
+      if (next.length >= MAX_ITEMS) break;
+      if (!next.some((item) => item.toLocaleLowerCase() === entry.toLocaleLowerCase())) next.push(entry);
+    }
+    if (next.length !== value.length) onChange(next);
     setDraft("");
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter" || e.key === ",") {
+    if (e.nativeEvent.isComposing) return;
+    if (e.key === "Enter") {
       e.preventDefault();
       add();
     }
@@ -52,10 +60,15 @@ export default function TagListEditor({
             onKeyDown={handleKeyDown}
             onBlur={add}
             placeholder={placeholder}
+            aria-label={label}
+            aria-describedby={`${label.replace(/\W+/g, "-").toLowerCase()}-hint`}
             className="min-w-[120px] flex-1 bg-transparent px-1 py-1 text-sm outline-none"
           />
         )}
       </div>
+      <p id={`${label.replace(/\W+/g, "-").toLowerCase()}-hint`} className="text-xs text-muted">
+        Separate words with spaces, or use commas to keep phrases together. Press Enter to add them all (up to {MAX_ITEMS}).
+      </p>
     </div>
   );
 }
