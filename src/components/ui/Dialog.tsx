@@ -18,12 +18,16 @@ export default function Dialog({
 }) {
   const reduce = useReducedMotion();
   const panel = useRef<HTMLDivElement>(null);
+  // Parents usually pass a new onClose on every render. Keeping it in a ref means the effect below runs only when
+  // the dialog opens or closes; otherwise each keystroke re-ran it and pulled focus out of the field being typed in.
+  const close = useRef(onClose);
+  useEffect(() => { close.current = onClose; });
 
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
     panel.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close.current();
     document.addEventListener("keydown", onKey);
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -32,7 +36,7 @@ export default function Dialog({
       document.body.style.overflow = overflow;
       previous?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (typeof document === "undefined") return null;
   return createPortal(
@@ -50,7 +54,7 @@ export default function Dialog({
             tabIndex={-1}
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-[460px] border border-ink bg-cream p-6 shadow-[8px_8px_0_var(--pink)] outline-none md:p-7"
+            className="max-h-[calc(100dvh-32px)] w-full max-w-[460px] overflow-y-auto border border-ink bg-cream p-6 shadow-[8px_8px_0_var(--pink)] outline-none md:p-7"
             initial={reduce ? false : { opacity: 0, y: 16, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}

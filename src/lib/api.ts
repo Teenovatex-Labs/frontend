@@ -193,6 +193,18 @@ function apiActivityLabel(path: string, method: string): string {
   return labels[path] ?? "Working on your request";
 }
 
+/** Downloads a file (a PDF) through the API. Signs in again transparently if the token just expired. */
+export async function fetchFile(path: string, opts: { auth?: boolean } = {}): Promise<ArrayBuffer> {
+  const go = () => fetch(`${API_URL}${path}`, { headers: opts.auth && accessToken ? { Authorization: `Bearer ${accessToken}` } : {} });
+  let res = await go();
+  if (res.status === 401 && opts.auth && (await tryRefresh())) res = await go();
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new ApiError(body?.error ?? "That file didn't load", body?.code ?? "UNKNOWN", res.status);
+  }
+  return res.arrayBuffer();
+}
+
 /** Opens a long-lived streaming response (live updates). Signs in again transparently if the token just expired. */
 export async function openStream(path: string, signal: AbortSignal): Promise<Response> {
   const go = () => fetch(`${API_URL}${path}`, { headers: { Authorization: `Bearer ${accessToken ?? ""}`, Accept: "text/event-stream" }, signal });
