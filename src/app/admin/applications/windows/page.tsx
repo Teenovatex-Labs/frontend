@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { cohortsApi } from "@/lib/services";
+import { cohortsApi, type Cohort } from "@/lib/services";
 import { keys } from "@/lib/labs";
 import { ApiError } from "@/lib/api";
 import { ROOT_DOMAIN, SITE_ORIGIN } from "@/lib/hosts";
@@ -21,7 +21,10 @@ const testLink = (key: string) => {
   return `${origin}/apply?test=${key}`;
 };
 
-const toInput = (iso: string) => iso.slice(0, 16);
+const toInput = (iso: string) => {
+  const date = new Date(iso);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+};
 
 export default function WindowsPage() {
   const qc = useQueryClient();
@@ -31,6 +34,7 @@ export default function WindowsPage() {
   const fail = (e: unknown) => toast.error(e instanceof ApiError ? e.message : "That didn't work.");
 
   const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
   const [opensAt, setOpensAt] = useState("");
   const [closesAt, setClosesAt] = useState("");
   const [publishAt, setPublishAt] = useState("");
@@ -46,6 +50,28 @@ export default function WindowsPage() {
       note: note || null,
     }),
     onSuccess: () => { toast.success("Window created."); setCreating(false); setOpensAt(""); setClosesAt(""); setPublishAt(""); setTargetSize(""); setNote(""); void refresh(); },
+    onError: fail,
+  });
+  const edit = useMutation({
+    mutationFn: () => cohortsApi.update(editing!, {
+      opens_at: new Date(opensAt).toISOString(),
+      closes_at: new Date(closesAt).toISOString(),
+      decisions_publish_at: new Date(publishAt).toISOString(),
+      target_size: targetSize ? Number(targetSize) : null,
+      note: note || null,
+    }),
+    onSuccess: () => { toast.success("Window updated."); setEditing(null); void refresh(); },
+    onError: fail,
+  });
+  const openEdit = (w: Cohort) => {
+    setOpensAt(toInput(w.opens_at)); setClosesAt(toInput(w.closes_at));
+    setPublishAt(toInput(w.decisions_publish_at)); setTargetSize(w.target_size?.toString() ?? "");
+    setNote(w.note ?? ""); setEditing(w.id);
+  };
+  const [archiving, setArchiving] = useState<string | null>(null);
+  const archive = useMutation({
+    mutationFn: (id: string) => cohortsApi.archive(id),
+    onSuccess: (r) => { toast.success(`Window archived. ${r.retained_applications} application records kept in History.`); setArchiving(null); void refresh(); },
     onError: fail,
   });
 
@@ -85,7 +111,7 @@ export default function WindowsPage() {
           <Link href="/admin/applications" className="btn-secondary text-sm">Back to applications</Link>
           <Link href="/admin/applications/history" className="btn-secondary text-sm">History</Link>
           <button onClick={() => startTest.mutate()} disabled={startTest.isPending} className="btn-secondary text-sm disabled:opacity-60">{startTest.isPending ? "Starting…" : "Start test window"}</button>
-          <button onClick={() => setCreating(true)} className="btn text-sm">New window</button>
+          <button onClick={() => { setOpensAt(""); setClosesAt(""); setPublishAt(""); setTargetSize(""); setNote(""); setCreating(true); }} className="btn text-sm">New window</button>
         </div>
       </div>
 
@@ -115,10 +141,12 @@ export default function WindowsPage() {
                     )}
                   </div>
                   <div className="flex gap-2">
+                    <button onClick={() => openEdit(w)} className="btn-secondary text-sm">Edit</button>
                     {!w.released && new Date() >= new Date(w.decisions_publish_at) && (
                       <button onClick={() => setReleasing(w.id)} className="btn-secondary text-sm">Release decisions</button>
                     )}
                     {w.is_test && <button onClick={() => setPurging(w.id)} className="btn-secondary text-sm">Delete test window</button>}
+                    {!w.is_test && <button onClick={() => setArchiving(w.id)} className="btn-secondary text-sm">Delete window</button>}
                   </div>
                 </div>
                 {w.is_test && w.test_key && (
@@ -138,8 +166,8 @@ export default function WindowsPage() {
         )}
       </div>
 
-      <Dialog open={creating} onClose={() => setCreating(false)} title="New application window">
-        <form onSubmit={(e) => { e.preventDefault(); create.mutate(); }} className="flex flex-col gap-3">
+      <Dialog open={creating || !!editing} onClose={() => { setCreating(false); setEditing(null); }} title={editing ? "Edit application window" : "New application window"}>
+        <form onSubmit={(e) => { e.preventDefault(); if (editing) edit.mutate(); else create.mutate(); }} className="flex flex-col gap-3">
           <label className="text-sm font-medium">Opens at
             <input type="datetime-local" required value={opensAt} onChange={(e) => setOpensAt(e.target.value)} className="mt-1 w-full rounded-md border border-ink bg-white px-3 py-2" />
           </label>
@@ -149,17 +177,25 @@ export default function WindowsPage() {
           <label className="text-sm font-medium">Decisions publish at
             <input type="datetime-local" required value={publishAt} onChange={(e) => setPublishAt(e.target.value)} className="mt-1 w-full rounded-md border border-ink bg-white px-3 py-2" />
           </label>
-          <label className="text-sm font-medium">Target size (optional)
+          <label className="text-sm font-medium">Target seats (optional)
             <input type="number" min={1} value={targetSize} onChange={(e) => setTargetSize(e.target.value)} className="mt-1 w-full rounded-md border border-ink bg-white px-3 py-2" />
           </label>
           <label className="text-sm font-medium">Note (optional)
             <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} className="mt-1 w-full rounded-md border border-ink bg-white px-3 py-2" />
           </label>
           <div className="flex gap-3">
-            <button type="button" className="btn-secondary" onClick={() => setCreating(false)}>Cancel</button>
-            <button type="submit" disabled={create.isPending} className="btn disabled:opacity-60">{create.isPending ? "Creating…" : "Create window"}</button>
+            <button type="button" className="btn-secondary" onClick={() => { setCreating(false); setEditing(null); }}>Cancel</button>
+            <button type="submit" disabled={create.isPending || edit.isPending} className="btn disabled:opacity-60">{editing ? edit.isPending ? "Saving…" : "Save changes" : create.isPending ? "Creating…" : "Create window"}</button>
           </div>
         </form>
+      </Dialog>
+
+      <Dialog open={!!archiving} onClose={() => setArchiving(null)} title="Delete application window">
+        <p className="text-sm text-muted">This removes the window from the public application schedule and this list. Applicants, decisions and invitations stay in History, including accepted people. It cannot be undone from this page.</p>
+        <div className="mt-4 flex gap-3">
+          <button className="btn-secondary" onClick={() => setArchiving(null)}>Cancel</button>
+          <button className="btn disabled:opacity-60" disabled={archive.isPending} onClick={() => archive.mutate(archiving!)}>{archive.isPending ? "Deleting…" : "Delete window"}</button>
+        </div>
       </Dialog>
 
       <Dialog open={!!releasing} onClose={() => setReleasing(null)} title="Release decisions">
