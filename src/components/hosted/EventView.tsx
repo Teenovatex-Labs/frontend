@@ -9,6 +9,7 @@ import { calendarUrl, dayNumber, monthName, span, weekday } from "@/lib/eventTim
 import { useEventBase } from "@/lib/eventSite";
 import Skeleton from "@/components/ui/Skeleton";
 import Crowd from "./Crowd";
+import MoreEvents from "./MoreEvents";
 import RegisterForm from "./RegisterForm";
 
 export default function EventView({ slug }: { slug: string }) {
@@ -47,7 +48,7 @@ export default function EventView({ slug }: { slug: string }) {
   );
 }
 
-const Closed = ({ children }: { children: string }) => <p className="font-serif text-[28px] italic">{children}</p>;
+const Closed = ({ children }: { children: string }) => <><p className="font-serif text-[28px] italic">{children}</p><MoreEvents className="mt-7" /></>;
 
 export function Message({ title, children }: { title: string; children?: React.ReactNode }) {
   return <main className="wrap flex-1 py-[14vh]"><h1 className="max-w-[720px] text-[clamp(36px,6vw,72px)]">{title}</h1>{children && <div className="mt-6 max-w-[520px] text-lg text-muted">{children}</div>}</main>;

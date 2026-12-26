@@ -11,6 +11,7 @@ import { calendarUrl, dayNumber, monthName, span, weekday } from "@/lib/eventTim
 import { useEventBase } from "@/lib/eventSite";
 import Skeleton from "@/components/ui/Skeleton";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import MoreEvents from "@/components/hosted/MoreEvents";
 import QuestionFields from "@/components/hosted/QuestionFields";
 import { LineArea } from "@/components/hosted/Field";
 import { Message } from "@/components/hosted/EventView";
@@ -46,6 +47,7 @@ export default function TicketPage() {
           </form>
         )}
         {error}
+        {g.status !== "invited" && <MoreEvents className="mt-10" />}
       </main>
     );
   }
@@ -79,6 +81,7 @@ export default function TicketPage() {
         )}
         {e.is_over ? <Feedback token={token} given={g.feedback_rating} /> : !g.checked_in_at && <button className="mt-10 text-sm text-muted underline underline-offset-4 hover:text-rose" onClick={() => setLeaving(true)}>I can&rsquo;t make it any more</button>}
         {error}
+        <div className="mt-14 border-t border-line pt-8"><MoreEvents /></div>
       </div>
       <ConfirmDialog open={leaving} onClose={() => setLeaving(false)} title="Give up your place?" confirmLabel="Give it up" cancelLabel="Keep it" tone="danger" pending={reply.isPending} onConfirm={() => reply.mutate(false)}>Someone on the waitlist may get it straight away, so you might not be able to take it back.</ConfirmDialog>
     </main>

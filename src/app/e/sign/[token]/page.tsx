@@ -9,6 +9,7 @@ import { keys } from "@/lib/labs";
 import { savePdf } from "@/lib/savePdf";
 import Skeleton from "@/components/ui/Skeleton";
 import Dialog from "@/components/ui/Dialog";
+import MoreEvents from "@/components/hosted/MoreEvents";
 import PdfPages from "@/components/hosted/PdfPages";
 import SignaturePad, { type Adopted } from "@/components/hosted/SignaturePad";
 import { Check, LineArea, LineField } from "@/components/hosted/Field";
@@ -40,7 +41,7 @@ export default function SignPage() {
   if (q.isError) return <Message title={q.error instanceof ApiError && q.error.status === 404 ? "This signing link doesn't work." : "That didn't load."}>Open the link from the most recent email, or ask the organizers for a new one.</Message>;
   const s = q.data;
   const child = s.guest_name.split(/\s+/)[0];
-  if (s.status === "signed") return <Message title="Signed. Thank you.">{s.for_self ? "You're all set" : `${child} is all set`} for {s.event.title}. We emailed you a link to your copy.<br /><button className="btn mt-8" onClick={() => void eventSiteApi.signingFile(token).then((b) => savePdf(b, s.title))}>Download the signed copy</button></Message>;
+  if (s.status === "signed") return <Message title="Signed. Thank you.">{s.for_self ? "You're all set" : `${child} is all set`} for {s.event.title}. We emailed you a link to your copy.<br /><span className="mt-8 flex flex-wrap gap-3"><button className="btn" onClick={() => void eventSiteApi.signingFile(token).then((b) => savePdf(b, s.title))}>Download the signed copy</button><MoreEvents /></span></Message>;
   if (s.status === "declined") return <Message title="You declined to sign.">The organizers can see this. If you change your mind, ask them to send it again.</Message>;
 
   const place = (id: string) => setPlaced((p) => ({ ...p, [id]: true }));

@@ -5,6 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api";
 import { eventSiteApi, type PublicEvent } from "@/lib/services";
 import { Check, LineField } from "./Field";
+import MoreEvents from "./MoreEvents";
 import QuestionFields from "./QuestionFields";
 
 const DONE: Record<string, [string, string]> = {
@@ -28,7 +29,7 @@ export default function RegisterForm({ event: e }: { event: PublicEvent }) {
 
   if (save.isSuccess) {
     const [title, body] = DONE[save.data.status] ?? DONE.pending;
-    return <div role="status"><h2 className="text-[36px]"><span className="highlight font-serif font-medium italic">{title}</span></h2><p className="mt-4 max-w-[460px] text-muted">{body}{age === "minor" && save.data.status === "approved" ? ` If there is a form to sign, it goes to ${f.guardian_name.trim().split(/\s+/)[0]}.` : ""}</p><p className="mt-3 text-sm text-muted">Nothing after a few minutes? Check your spam folder.</p></div>;
+    return <div role="status"><h2 className="text-[36px]"><span className="highlight font-serif font-medium italic">{title}</span></h2><p className="mt-4 max-w-[460px] text-muted">{body}{age === "minor" && save.data.status === "approved" ? ` If there is a form to sign, it goes to ${f.guardian_name.trim().split(/\s+/)[0]}.` : ""}</p><p className="mt-3 text-sm text-muted">Nothing after a few minutes? Check your spam folder.</p><MoreEvents className="mt-8" /></div>;
   }
 
   const full = e.spots_left === 0;
