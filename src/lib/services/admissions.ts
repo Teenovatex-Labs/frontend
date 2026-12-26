@@ -14,6 +14,7 @@ export type ApplicationSummary = {
   submitted_at: string | null;
   claimed_by: string | null;
   window_id: string;
+  published_at?: string | null;
   waitlist_offer?: { sent_at: string; expires_at: string | null; state: "pending" | "accepted" | "declined" | "expired" } | null;
   interview_invited_at?: string | null;
   /** True when the application belongs to a test (rehearsal) window. */
@@ -34,6 +35,7 @@ export type ApplicationDetail = ApplicationSummary & {
   current_skills: string[]; learning_goals: string[];
   portfolio_url: string | null; github_url: string | null; linkedin_url: string | null;
   second_reviewer_id: string | null; decided_by: string | null; decision_note: string | null;
+  decision_email_subject?: string | null; decision_email_body?: string | null;
   answers: ApplicationAnswer[]; attachments: ApplicationAttachment[]; clarifications: ApplicationClarification[];
   reviews: ApplicationReview[]; reviews_disagree: boolean | null; criteria: string[];
   rubric?: ApplicationRubric;
@@ -75,8 +77,16 @@ export const admissionsAdminApi = {
     request<{ id: string; weighted_score: number | null; message: string }>(`/admin/applications/${id}/review`, { method: "POST", body: json(data) }, write()),
   assignSecondReviewer: (id: string, reviewer_id: string) =>
     request<{ message: string }>(`/admin/applications/${id}/second-review`, { method: "POST", body: json({ reviewer_id }) }, write()),
-  decide: (id: string, data: { decision: string; note?: string | null; feedback?: string | null }) =>
+  decide: (id: string, data: { decision: string; note?: string | null; feedback?: string | null; delivery?: "scheduled" | "now"; email_subject?: string; email_body?: string }) =>
     request<{ message: string }>(`/admin/applications/${id}/decision`, { method: "POST", body: json(data) }, write()),
+  previewEmail: (id: string, data: { kind: "accepted" | "declined" | "waitlisted"; subject?: string; body?: string }) =>
+    request<{ subject: string; html: string; body: string; subject_template: string; body_template: string; preview_only: true }>(`/admin/applications/${id}/email-preview`, { method: "POST", body: json(data) }, write()),
+  sendNow: (id: string, data: { subject?: string; body?: string } = {}) =>
+    request<{ sent: boolean }>(`/admin/applications/${id}/send-now`, { method: "POST", body: json(data) }, write()),
+  sendBulk: (data: { window_id: string; ids?: string[]; all?: boolean; templates?: Partial<Record<"accepted" | "declined" | "waitlisted", { subject: string; body: string }>> }) =>
+    request<{ sent: number; failed: string[]; remaining: number }>("/admin/applications/send-decisions", { method: "POST", body: json(data) }, write()),
+  previewBulkEmail: (data: { kind: "accepted" | "declined" | "waitlisted"; first_name: string; subject?: string; body?: string }) =>
+    request<{ subject: string; html: string; body: string; subject_template: string; body_template: string; preview_only: true }>("/admin/applications/email-preview", { method: "POST", body: json(data) }, write()),
   offerPlace: (id: string) => request<{ expires_at: string }>(`/admin/applications/${id}/waitlist-offer`, { method: "POST" }, write()),
   reverse: (id: string, data: { decision: string; reason: string }) =>
     request<{ message: string }>(`/admin/applications/${id}/reverse`, { method: "POST", body: json(data) }, write()),

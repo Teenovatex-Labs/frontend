@@ -11,6 +11,9 @@ import { ApiError } from "@/lib/api";
 import { useToast } from "@/components/ui/Toast";
 import Skeleton from "@/components/ui/Skeleton";
 import EvidencePanel from "@/components/admin/EvidencePanel";
+import Dialog from "@/components/ui/Dialog";
+
+type EmailKind = "accepted" | "declined" | "waitlisted";
 
 const CRITERIA_LABEL: Record<string, string> = {
   curiosity_creativity: "Curiosity & creativity",
@@ -55,9 +58,29 @@ export default function ApplicationReviewPage() {
 
   const [decisionNote, setDecisionNote] = useState("");
   const [feedback, setFeedback] = useState("");
+  const [composer, setComposer] = useState<EmailKind | null>(null);
+  const [emailSubject, setEmailSubject] = useState("");
+  const [emailBody, setEmailBody] = useState("");
+  const [previewHtml, setPreviewHtml] = useState("");
+  const [delivery, setDelivery] = useState<"scheduled" | "now">("scheduled");
+  const preview = useMutation({
+    mutationFn: ({ kind, defaults = false }: { kind: EmailKind; defaults?: boolean }) => admissionsAdminApi.previewEmail(id, { kind, ...(!defaults && emailSubject && emailBody && { subject: emailSubject, body: emailBody }) }),
+    onSuccess: (r) => { setEmailSubject(r.subject_template); setEmailBody(r.body_template); setPreviewHtml(r.html); },
+    onError: fail,
+  });
+  const openComposer = (kind: EmailKind) => {
+    setComposer(kind); setDelivery("scheduled"); setPreviewHtml("");
+    setEmailSubject(""); setEmailBody("");
+    preview.mutate({ kind, defaults: true });
+  };
   const decide = useMutation({
-    mutationFn: (decision: "accept" | "decline" | "waitlist" | "shortlist") => admissionsAdminApi.decide(id, { decision, note: decisionNote || null, feedback: feedback || null }),
-    onSuccess: () => { toast.success("Decision saved."); void refresh(); },
+    mutationFn: (decision: "accept" | "decline" | "waitlist" | "shortlist") => admissionsAdminApi.decide(id, { decision, note: decisionNote || null, feedback: feedback || null, delivery: decision === "shortlist" ? "scheduled" : delivery, ...(decision !== "shortlist" && { email_subject: emailSubject, email_body: emailBody }) }),
+    onSuccess: (r) => { toast.success(r.message); setComposer(null); void refresh(); },
+    onError: fail,
+  });
+  const sendNow = useMutation({
+    mutationFn: () => admissionsAdminApi.sendNow(id, { subject: emailSubject, body: emailBody }),
+    onSuccess: () => { toast.success("Decision email sent."); setComposer(null); void refresh(); },
     onError: fail,
   });
 
@@ -253,22 +276,53 @@ export default function ApplicationReviewPage() {
             </section>
           )}
 
-          {isMine && (
+          {isMine && !a.published_at && ["submitted", "under_review", "shortlisted"].includes(a.status) && (
             <section className="rounded-md border border-ink bg-pink/20 p-4">
               <h2 className="font-bold">Decide</h2>
               <textarea value={decisionNote} onChange={(e) => setDecisionNote(e.target.value)} placeholder="Internal note (optional)" rows={2} className="mt-2 w-full rounded-md border border-ink bg-cream px-3 py-2 text-sm" />
               <textarea value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder="Feedback if declining (optional, applicant may see this)" rows={2} className="mt-2 w-full rounded-md border border-ink bg-cream px-3 py-2 text-sm" />
               <div className="mt-3 flex flex-wrap gap-2">
-                <button onClick={() => decide.mutate("accept")} disabled={decide.isPending} className="btn-secondary text-xs disabled:opacity-60">Accept</button>
+                <button onClick={() => openComposer("accepted")} disabled={decide.isPending} className="btn-secondary text-xs disabled:opacity-60">Accept</button>
                 <button onClick={() => decide.mutate("shortlist")} disabled={decide.isPending} className="btn-secondary text-xs disabled:opacity-60">Shortlist</button>
-                <button onClick={() => decide.mutate("waitlist")} disabled={decide.isPending} className="btn-secondary text-xs disabled:opacity-60">Waitlist</button>
-                <button onClick={() => decide.mutate("decline")} disabled={decide.isPending} className="btn-secondary text-xs disabled:opacity-60">Decline</button>
+                <button onClick={() => openComposer("waitlisted")} disabled={decide.isPending} className="btn-secondary text-xs disabled:opacity-60">Waitlist</button>
+                <button onClick={() => openComposer("declined")} disabled={decide.isPending} className="btn-secondary text-xs disabled:opacity-60">Decline</button>
               </div>
-              <p className="mt-2 text-xs text-muted">Decisions stay private until the window&rsquo;s release date.</p>
+              <p className="mt-2 text-xs text-muted">Choose scheduled release or send immediately after previewing the email.</p>
+            </section>
+          )}
+          {(["accepted", "declined", "waitlisted"].includes(a.status) && !a.published_at) && (
+            <section className="rounded-md border border-ink bg-yellow/30 p-4">
+              <h2 className="font-bold">Decision saved · email pending</h2>
+              <p className="mt-1 text-sm text-muted">Scheduled release is available, or you can send this person&rsquo;s decision now.</p>
+              <button onClick={() => openComposer(a.status as EmailKind)} className="btn-secondary mt-3 text-sm">Preview and send now</button>
             </section>
           )}
         </div>
       </div>
+      <Dialog open={!!composer} onClose={() => setComposer(null)} title={`${a.status === composer ? "Send" : "Decide"}: ${composer ?? ""}`}>
+        <div className="flex max-h-[75vh] flex-col gap-3 overflow-y-auto pr-1">
+          <p className="text-sm text-muted">To {a.full_name} ({a.email}). The signup button gets a unique private link when sent; the preview link cannot create an account.</p>
+          <label className="text-sm font-medium">Subject
+            <input value={emailSubject} maxLength={200} onChange={(e) => { setEmailSubject(e.target.value); setPreviewHtml(""); }} className="mt-1 w-full rounded-md border border-ink bg-white px-3 py-2" />
+          </label>
+          <label className="text-sm font-medium">Email message (use {"{first_name}"} to personalize)
+            <textarea value={emailBody} maxLength={4000} rows={5} onChange={(e) => { setEmailBody(e.target.value); setPreviewHtml(""); }} className="mt-1 w-full rounded-md border border-ink bg-white px-3 py-2" />
+          </label>
+          <button className="btn-secondary self-start text-sm" disabled={preview.isPending || !emailSubject.trim() || !emailBody.trim()} onClick={() => preview.mutate({ kind: composer! })}>{preview.isPending ? "Rendering…" : "Preview email"}</button>
+          {previewHtml && <iframe title="Email preview" sandbox="" srcDoc={previewHtml} className="h-72 w-full rounded-md border border-ink bg-white" />}
+          {a.status !== composer && (
+            <fieldset className="flex gap-4 text-sm">
+              <legend className="mb-1 font-medium">Delivery</legend>
+              <label><input type="radio" checked={delivery === "scheduled"} onChange={() => setDelivery("scheduled")} /> Keep for scheduled release</label>
+              <label><input type="radio" checked={delivery === "now"} onChange={() => setDelivery("now")} /> Send now</label>
+            </fieldset>
+          )}
+          <div className="flex gap-2">
+            <button className="btn-secondary" onClick={() => setComposer(null)}>Cancel</button>
+            <button className="btn disabled:opacity-60" disabled={!previewHtml || decide.isPending || sendNow.isPending} onClick={() => a.status === composer ? sendNow.mutate() : decide.mutate(composer === "accepted" ? "accept" : composer === "declined" ? "decline" : "waitlist")}>{decide.isPending || sendNow.isPending ? "Working…" : a.status === composer || delivery === "now" ? "Send decision now" : "Save for scheduled release"}</button>
+          </div>
+        </div>
+      </Dialog>
     </>
   );
 }

@@ -27,6 +27,7 @@ function WindowCard({ w }: { w: WindowHistory }) {
           {fmt(w.opens_at)} – {fmt(w.closes_at)}
           <span className={`ml-2 rounded-full px-2 py-0.5 text-[11px] ${w.state === "open" ? "bg-yellow" : w.state === "upcoming" ? "bg-cream" : "bg-line"}`}>{w.state}</span>
           {w.released && <span className="ml-1 rounded-full bg-pink/60 px-2 py-0.5 text-[11px]">released</span>}
+          {w.archived_at && <span className="ml-1 rounded-full bg-line px-2 py-0.5 text-[11px]">deleted from schedule</span>}
           {w.is_test && <span className="ml-1 rounded-full bg-ink px-2 py-0.5 text-[11px] font-bold text-cream">TEST</span>}
         </p>
         <span className="text-sm font-semibold underline underline-offset-4">Open record</span>
