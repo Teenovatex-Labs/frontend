@@ -83,6 +83,21 @@ export default function ApplicationReviewPage() {
     onSuccess: () => { toast.success("Decision email sent."); setComposer(null); void refresh(); },
     onError: fail,
   });
+  const [freshLink, setFreshLink] = useState<{ link: string; expires_at: string; email: string } | null>(null);
+  const copyLink = async (link: string) => {
+    try { await navigator.clipboard.writeText(link); toast.success("Private signup link copied."); }
+    catch { toast.error("Copy failed. Select the link below and copy it manually."); }
+  };
+  const newSignupLink = useMutation({
+    mutationFn: () => admissionsAdminApi.newSignupLink(id),
+    onSuccess: (r) => { setFreshLink(r); void copyLink(r.link); },
+    onError: fail,
+  });
+  const resendAcceptance = useMutation({
+    mutationFn: () => admissionsAdminApi.resendAcceptance(id),
+    onSuccess: (r) => { setFreshLink(r); toast.success("Mail provider accepted the resend. You can copy this link too."); },
+    onError: fail,
+  });
 
   const offerPlace = useMutation({
     mutationFn: () => admissionsAdminApi.offerPlace(id),
@@ -295,6 +310,30 @@ export default function ApplicationReviewPage() {
               <h2 className="font-bold">Decision saved · email pending</h2>
               <p className="mt-1 text-sm text-muted">Scheduled release is available, or you can send this person&rsquo;s decision now.</p>
               <button onClick={() => openComposer(a.status as EmailKind)} className="btn-secondary mt-3 text-sm">Preview and send now</button>
+            </section>
+          )}
+          {a.status === "accepted" && !!a.published_at && (
+            <section className="rounded-md border border-ink bg-yellow/30 p-4">
+              <h2 className="font-bold">Acceptance and signup link</h2>
+              <p className="mt-1 text-sm text-muted">The decision was released. Mail accepted by a provider may still be filtered by the recipient&rsquo;s inbox. Each action below creates a fresh, single-use link for {a.email} and invalidates earlier unused links.</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" className="btn-secondary text-sm disabled:opacity-60" disabled={resendAcceptance.isPending || newSignupLink.isPending} onClick={() => resendAcceptance.mutate()}>
+                  {resendAcceptance.isPending ? "Sending…" : "Resend acceptance email"}
+                </button>
+                <button type="button" className="btn-secondary text-sm disabled:opacity-60" disabled={resendAcceptance.isPending || newSignupLink.isPending} onClick={() => {
+                  if (confirm("Create a new private signup link? Earlier unused links will stop working.")) newSignupLink.mutate();
+                }}>
+                  {newSignupLink.isPending ? "Creating…" : "Create and copy signup link"}
+                </button>
+              </div>
+              {freshLink && (
+                <div className="mt-3 rounded-md border border-ink bg-white p-3 text-sm">
+                  <p className="font-semibold">New link for {freshLink.email}</p>
+                  <p className="mt-1 text-xs text-muted">Expires {new Date(freshLink.expires_at).toLocaleString()}. Share privately; signup must use this email address. For applicants needing guardian consent, that confirmation still comes first.</p>
+                  <input readOnly value={freshLink.link} onFocus={(e) => e.currentTarget.select()} aria-label="Private signup link" className="mt-2 w-full rounded-md border border-ink px-2 py-2 text-xs" />
+                  <button type="button" className="btn-secondary mt-2 text-xs" onClick={() => void copyLink(freshLink.link)}>Copy link</button>
+                </div>
+              )}
             </section>
           )}
         </div>
