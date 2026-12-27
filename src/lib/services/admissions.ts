@@ -83,6 +83,10 @@ export const admissionsAdminApi = {
     request<{ subject: string; html: string; body: string; subject_template: string; body_template: string; preview_only: true }>(`/admin/applications/${id}/email-preview`, { method: "POST", body: json(data) }, write()),
   sendNow: (id: string, data: { subject?: string; body?: string } = {}) =>
     request<{ sent: boolean }>(`/admin/applications/${id}/send-now`, { method: "POST", body: json(data) }, write()),
+  newSignupLink: (id: string) =>
+    request<{ link: string; expires_at: string; email: string }>(`/admin/applications/${id}/signup-link`, { method: "POST" }, write()),
+  resendAcceptance: (id: string) =>
+    request<{ link: string; expires_at: string; email: string; accepted_by_provider: true }>(`/admin/applications/${id}/resend-acceptance`, { method: "POST", body: json({}) }, write()),
   sendBulk: (data: { window_id: string; ids?: string[]; all?: boolean; templates?: Partial<Record<"accepted" | "declined" | "waitlisted", { subject: string; body: string }>> }) =>
     request<{ sent: number; failed: string[]; remaining: number }>("/admin/applications/send-decisions", { method: "POST", body: json(data) }, write()),
   previewBulkEmail: (data: { kind: "accepted" | "declined" | "waitlisted"; first_name: string; subject?: string; body?: string }) =>
