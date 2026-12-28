@@ -38,8 +38,8 @@ export default function GuestsPage() {
   const csv = () => {
     // A leading = + - or @ would run as a formula when the file is opened in a spreadsheet.
     const cell = (v: unknown) => { const s = String(v ?? ""); return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replaceAll('"', '""')}"`; };
-    const head = ["Name", "Email", "Status", "Under 18", "Guardian", "Guardian email", "Signed", "Checked in", ...e.questions.map((x) => x.label), "Rating", "Feedback"];
-    const lines = rows.map((g) => [g.full_name, g.email, WORD[g.status], g.is_minor ? "Yes" : "No", g.guardian_name, g.guardian_email, g.ready ? "Yes" : "No", g.checked_in_at ? stamp(g.checked_in_at, e.timezone) : "", ...e.questions.map((x) => answerText(x, g.answers?.[x.id])), g.feedback_rating, g.feedback_text]);
+    const head = ["Name", "Email", "Status", "Teenovator", "Under 18", "Guardian", "Guardian email", "Signed", "Checked in", ...e.questions.map((x) => x.label), "Rating", "Feedback"];
+    const lines = rows.map((g) => [g.full_name, g.email, WORD[g.status], g.is_teenovator ? "Yes" : "No", g.is_minor ? "Yes" : "No", g.guardian_name, g.guardian_email, g.ready ? "Yes" : "No", g.checked_in_at ? stamp(g.checked_in_at, e.timezone) : "", ...e.questions.map((x) => answerText(x, g.answers?.[x.id])), g.feedback_rating, g.feedback_text]);
     saveFile(new Blob(["\ufeff" + [head, ...lines].map((l) => l.map(cell).join(",")).join("\r\n")], { type: "text/csv" }), `${e.slug}-guests.csv`);
   };
 
@@ -57,7 +57,7 @@ export default function GuestsPage() {
             {rows.map((g) => (
               <li key={g.id} className="flex items-center gap-4 border-b border-line">
                 <button className="grid min-w-0 flex-1 gap-x-6 py-3.5 text-left hover:text-rose sm:grid-cols-[1fr_1fr]" onClick={() => setOpenId(g.id)}>
-                  <span className="truncate font-medium">{g.full_name}</span><span className="truncate text-sm text-muted">{note(g, e.timezone)}</span>
+                  <span className="truncate font-medium">{g.full_name}{g.is_teenovator && <span className="ml-2 rounded-[5px] bg-yellow px-1.5 py-0.5 text-[10px] font-bold text-ink">Teenovator</span>}</span><span className="truncate text-sm text-muted">{note(g, e.timezone)}</span>
                 </button>
                 {g.status === "pending" && <span className="flex gap-4"><button className={`${text} font-semibold`} disabled={act.isPending} onClick={() => act.mutate({ run: () => hostedAdminApi.setStatus(e.id, [g.id], "approved"), done: `${g.full_name} is in.` })}>Approve</button><button className={text} disabled={act.isPending} onClick={() => act.mutate({ run: () => hostedAdminApi.setStatus(e.id, [g.id], "declined"), done: "Declined." })}>Decline</button></span>}
               </li>
@@ -87,6 +87,7 @@ function GuestCard({ guest: g, onClose }: { guest: HostedGuest; onClose: () => v
             <Line k="Email">{g.email}</Line>
             {g.is_minor && <Line k="Parent">{g.guardian_name}<br />{g.guardian_email}</Line>}
             <Line k="Status">{note(g, e.timezone)}</Line>
+            {g.is_teenovator && <Line k="Membership">Teenovator</Line>}
             <Line k="Ticket"><span className="font-mono">{g.code}</span></Line>
             {e.questions.filter((x) => g.answers?.[x.id]).map((x) => <Line key={x.id} k={x.label}>{x.type === "link" ? <a href={g.answers![x.id]} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-4">{g.answers![x.id]}</a> : answerText(x, g.answers![x.id])}</Line>)}
             {g.documents?.map((d) => <Line key={d.signature_id} k={d.title}>{d.status === "sent" ? "Not opened yet" : d.status === "viewed" ? "Opened, not signed" : d.status[0].toUpperCase() + d.status.slice(1)}</Line>)}
