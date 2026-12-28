@@ -7,6 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import { can } from "@/lib/roles";
 import { isActive, permissionForPath, visibleNav, type Surface } from "@/lib/surfaces/types";
 import SigningIn from "@/components/auth/SigningIn";
+import AdminConsoleFrame from "@/components/admin/AdminConsoleFrame";
 
 // The frame every staff-style surface shares: loading, sign-in, the no-access screen, and a header
 // with the surface's menu filtered by permission. A surface is a config file (src/lib/surfaces/*);
@@ -54,6 +55,10 @@ export default function SurfaceGate({ surface, signIn, badges = {}, quiet = fals
   const nav = visibleNav(surface.nav, allowed);
   const needed = permissionForPath(surface.nav, pathname, surface.home);
   const pageAllowed = !needed || allowed(needed);
+
+  if (surface.id === "admin" && !quiet) {
+    return <AdminConsoleFrame nav={nav} pathname={pathname} badges={badges} username={user.username} role={user.role} onSignOut={signOut} pageAllowed={pageAllowed}>{children}</AdminConsoleFrame>;
+  }
 
   if (quiet && pageAllowed) {
     return (
