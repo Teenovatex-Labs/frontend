@@ -23,6 +23,7 @@ export default function GuestsPage() {
   const act = useAct();
   const [filter, setFilter] = useState<Filter>("all");
   const [find, setFind] = useState("");
+  const [membersOnly, setMembersOnly] = useState(false);
   const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const q = useQuery({ queryKey: keys.hosted("manage", e.id, "guests"), queryFn: () => hostedAdminApi.guests(e.id) });
@@ -30,7 +31,7 @@ export default function GuestsPage() {
 
   const all = q.data?.guests ?? [];
   const term = find.trim().toLowerCase();
-  const rows = all.filter((g) => (filter === "all" ? g.status !== "declined" && g.status !== "cancelled" : filter === "unsigned" ? g.status === "approved" && !g.ready : g.status === filter) && (!term || `${g.full_name} ${g.email} ${g.guardian_name ?? ""} ${g.guardian_email ?? ""}`.toLowerCase().includes(term)));
+  const rows = all.filter((g) => (filter === "all" ? g.status !== "declined" && g.status !== "cancelled" : filter === "unsigned" ? g.status === "approved" && !g.ready : g.status === filter) && (!membersOnly || g.is_teenovator) && (!term || `${g.full_name} ${g.email} ${g.guardian_name ?? ""} ${g.guardian_email ?? ""}`.toLowerCase().includes(term)));
   const open = all.find((g) => g.id === openId);
   const filters: { id: Filter; label: string }[] = [{ id: "all", label: "Everyone" }, ...(counts.unsigned ? [{ id: "unsigned" as const, label: `To sign ${counts.unsigned}` }] : []), ...(["approved", "pending", "waitlisted", "invited", "declined", "cancelled"] as const).filter((s) => counts[s] > 0).map((s) => ({ id: s, label: `${WORD[s]} ${counts[s]}` }))];
   const pending = rows.filter((g) => g.status === "pending");
@@ -47,7 +48,7 @@ export default function GuestsPage() {
     <>
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
         <Words label="Show" value={filter} onChange={setFilter} options={filters} />
-        <div className="flex items-center gap-5"><button className={text} onClick={csv} disabled={!rows.length}>Export</button><button className="btn btn-sm" onClick={() => setAdding(true)}>Add guest</button></div>
+        <div className="flex flex-wrap items-center gap-5"><label className="flex cursor-pointer items-center gap-2 text-sm font-medium"><input type="checkbox" checked={membersOnly} onChange={(x) => setMembersOnly(x.target.checked)} className="h-4 w-4 accent-ink" />Teenovators only</label><button className={text} onClick={csv} disabled={!rows.length}>Export</button><button className="btn btn-sm" onClick={() => setAdding(true)}>Add guest</button></div>
       </div>
       {all.length > 8 && <input type="search" aria-label="Find a guest" placeholder="Find a name or email" value={find} onChange={(x) => setFind(x.target.value)} className="mt-6 w-full border-b border-line bg-transparent py-2 outline-none placeholder:text-muted focus:border-rose" />}
       {pending.length > 1 && filter === "pending" && <button className={`${text} mt-5`} disabled={act.isPending} onClick={() => act.mutate({ run: () => hostedAdminApi.setStatus(e.id, pending.map((g) => g.id), "approved"), done: `${pending.length} approved. We're emailing their tickets.` })}>Approve all {pending.length}</button>}
