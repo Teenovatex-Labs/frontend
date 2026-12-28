@@ -24,6 +24,7 @@ export default function EventView({ slug }: { slug: string }) {
   return (
     <main className="wrap flex-1 pb-24 pt-2 md:pt-4">
       {e.cover_url && <img src={e.cover_url} alt="" className="aspect-[2/1] w-full border border-ink object-cover md:aspect-[5/2]" />}
+      {e.audience === "teenovators" && <div className="mt-7 inline-flex items-center rounded-[7px] border border-ink bg-yellow px-3 py-1.5 text-xs font-bold uppercase tracking-[0.08em]">Teenovators only</div>}
       <h1 className="mt-8 max-w-[1000px] break-words text-[clamp(38px,7vw,92px)] leading-[1] md:mt-12">{e.title}</h1>
       <div className="mt-10 grid grid-cols-1 gap-x-16 gap-y-12 md:mt-14 md:grid-cols-[1fr_1.5fr]">
         <aside className="md:sticky md:top-10 md:self-start">

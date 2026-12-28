@@ -8,7 +8,7 @@ export type EventQuestion = { id: string; label: string; type: "text" | "long" |
 export type PublicEvent = {
   slug: string; title: string; description: string; starts_at: string; ends_at: string | null; timezone: string;
   location: string | null; location_hidden: boolean; cover_url: string | null; status: "published" | "cancelled";
-  going: number | null; attended: number | null; faces: string[]; spots_left: number | null; is_over: boolean; registration_open: boolean; approval_required: boolean; waitlist_enabled: boolean;
+  audience: "global" | "teenovators"; going: number | null; attended: number | null; faces: string[]; spots_left: number | null; is_over: boolean; registration_open: boolean; approval_required: boolean; waitlist_enabled: boolean;
   questions?: EventQuestion[]; hosts?: { name: string; avatar_url: string | null }[];
 };
 export type RegisterInput = { full_name: string; email: string; is_minor: boolean; guardian_name?: string; guardian_email?: string; answers: Record<string, string>; show_name?: boolean; website?: string };
@@ -47,7 +47,7 @@ export const eventSiteApi = {
 
 export type HostedEvent = {
   id: string; slug: string; title: string; description: string; starts_at: string; ends_at: string | null; timezone: string; location: string | null;
-  hide_location: boolean; cover_url: string | null; capacity: number | null; status: "draft" | "published" | "cancelled"; listed: boolean; registration_open: boolean;
+  hide_location: boolean; cover_url: string | null; capacity: number | null; audience: "global" | "teenovators"; status: "draft" | "published" | "cancelled"; listed: boolean; registration_open: boolean;
   approval_required: boolean; waitlist_enabled: boolean; questions: EventQuestion[]; auto_reminders: boolean; sign_reminder_days: number; feedback_email: boolean; show_guests: boolean; is_over: boolean;
 };
 export type HostedEventRow = Pick<HostedEvent, "id" | "slug" | "title" | "starts_at" | "ends_at" | "timezone" | "status" | "capacity" | "is_over"> & { going: number };
@@ -60,7 +60,7 @@ export type HostedEventDetail = {
 /** Contact details and answers are missing for people who only have door access. */
 export type HostedGuest = {
   id: string; full_name: string; status: GuestStatus; is_minor: boolean; checked_in_at: string | null; ready: boolean; unsigned: string[];
-  email?: string; guardian_name?: string | null; guardian_email?: string | null; answers?: Record<string, string>; code?: string; created_at?: string;
+  is_teenovator?: boolean; email?: string; guardian_name?: string | null; guardian_email?: string | null; answers?: Record<string, string>; code?: string; created_at?: string;
   feedback_rating?: number | null; feedback_text?: string | null; documents?: { signature_id: string; title: string; status: SignatureStatus }[];
 };
 export type CheckInResult = { result: "in" | "already" | "unsigned"; can_override?: boolean; guest: HostedGuest };

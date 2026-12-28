@@ -11,7 +11,7 @@ import { text, useAct, useEvent } from "@/components/hosted/admin/shared";
 
 const start = (e: HostedEvent) => ({
   title: e.title, description: e.description, starts: toLocalInput(e.starts_at, e.timezone), ends: e.ends_at ? toLocalInput(e.ends_at, e.timezone) : "", location: e.location ?? "", capacity: e.capacity ? String(e.capacity) : "", slug: e.slug,
-  hide_location: e.hide_location, listed: e.listed, registration_open: e.registration_open, approval_required: e.approval_required, waitlist_enabled: e.waitlist_enabled, show_guests: e.show_guests,
+  audience: e.audience, hide_location: e.hide_location, listed: e.listed, registration_open: e.registration_open, approval_required: e.approval_required, waitlist_enabled: e.waitlist_enabled, show_guests: e.show_guests,
   auto_reminders: e.auto_reminders, feedback_email: e.feedback_email, sign_reminder_days: String(e.sign_reminder_days),
 });
 type Form = ReturnType<typeof start>;
@@ -36,7 +36,7 @@ export default function DetailsPage() {
     if (f.ends && f.ends <= f.starts) return setError("It has to end after it starts.");
     setError(null);
     act.mutate({
-      run: () => hostedAdminApi.update(e.id, { title: f.title, description: f.description, location: f.location.trim() || null, capacity: f.capacity ? Number(f.capacity) : null, slug: f.slug, starts_at: fromLocalInput(f.starts, e.timezone), ends_at: f.ends ? fromLocalInput(f.ends, e.timezone) : null, hide_location: f.hide_location, listed: f.listed, registration_open: f.registration_open, approval_required: f.approval_required, waitlist_enabled: f.waitlist_enabled, show_guests: f.show_guests, auto_reminders: f.auto_reminders, feedback_email: f.feedback_email, sign_reminder_days: Number(f.sign_reminder_days), ...(tell && { notify }) }),
+      run: () => hostedAdminApi.update(e.id, { title: f.title, description: f.description, location: f.location.trim() || null, capacity: f.capacity ? Number(f.capacity) : null, audience: f.audience, slug: f.slug, starts_at: fromLocalInput(f.starts, e.timezone), ends_at: f.ends ? fromLocalInput(f.ends, e.timezone) : null, hide_location: f.hide_location, listed: f.listed, registration_open: f.registration_open, approval_required: f.approval_required, waitlist_enabled: f.waitlist_enabled, show_guests: f.show_guests, auto_reminders: f.auto_reminders, feedback_email: f.feedback_email, sign_reminder_days: Number(f.sign_reminder_days), ...(tell && { notify }) }),
       done: tell && notify ? "Saved. We're telling the guests." : "Saved.",
     });
   };
@@ -56,6 +56,8 @@ export default function DetailsPage() {
       </div>
 
       <Section title="Registration">
+        <LineSelect label="Who can register?" value={f.audience} onChange={(value) => setF((s) => ({ ...s, audience: value as Form["audience"] }))} options={[{ value: "global", label: "Everyone · global event" }, { value: "teenovators", label: "Teenovators only" }]} />
+        <p className="-mt-4 text-sm text-muted">{f.audience === "teenovators" ? "Only active members using their TeenovateX account email can register. Capacity, approval and waitlist still apply." : "Anyone can register. Active Teenovators are marked on the guest list so you can prioritize them."}</p>
         {toggle("registration_open", "Open for registration")}
         {toggle("approval_required", "Approve each person yourself")}
         <LineField label="How many places? (optional)" type="number" min={1} inputMode="numeric" className="max-w-[240px]" value={f.capacity} onChange={set("capacity")} />

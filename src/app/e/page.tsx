@@ -50,6 +50,7 @@ function Lead({ e, href }: { e: PublicEvent; href: string }) {
           <span className="pb-1 text-lg font-semibold leading-tight">{monthName(e.starts_at, e.timezone)}<br /><span className="font-normal text-muted">{weekday(e.starts_at, e.timezone)}</span></span>
         </div>
         <div className="min-w-0 md:justify-self-end md:text-right">
+          {e.audience === "teenovators" && <span className="mb-3 inline-block rounded-[5px] bg-yellow px-2 py-1 text-[10px] font-bold uppercase tracking-wider">Teenovators only</span>}
           <h2 className="break-words text-[clamp(30px,4.4vw,56px)] underline-offset-[6px] group-hover:underline group-hover:decoration-2">{e.title}</h2>
           <p className="mt-3 text-muted">{span(e)}{e.location ? ` · ${e.location}` : ""}</p>
           <div className="mt-4 flex md:justify-end"><Crowd event={e} /></div>
@@ -63,7 +64,7 @@ function Row({ e, href }: { e: PublicEvent; href: string }) {
   return (
     <Link href={href} className="group grid grid-cols-[64px_1fr] items-center gap-x-5 border-b border-line py-6 md:grid-cols-[110px_1fr_auto_150px] md:gap-x-8">
       <span className="flex flex-col"><span className="font-serif text-[46px] font-medium italic leading-[.9] tracking-[-0.05em] md:text-[60px]">{dayNumber(e.starts_at, e.timezone)}</span><span className="text-xs font-semibold">{monthName(e.starts_at, e.timezone, "short")}</span></span>
-      <span className="min-w-0"><span className="block break-words text-xl font-semibold tracking-[-0.03em] underline-offset-4 group-hover:underline md:text-2xl">{e.title}</span><span className="text-sm text-muted">{weekday(e.starts_at, e.timezone)}, {span(e)}</span></span>
+      <span className="min-w-0">{e.audience === "teenovators" && <span className="mb-1 inline-block text-[10px] font-bold uppercase tracking-wider text-rose">Teenovators only</span>}<span className="block break-words text-xl font-semibold tracking-[-0.03em] underline-offset-4 group-hover:underline md:text-2xl">{e.title}</span><span className="text-sm text-muted">{weekday(e.starts_at, e.timezone)}, {span(e)}</span></span>
       <span className="hidden md:block"><Crowd event={e} compact /></span>
       <Cover e={e} className="hidden w-[150px] md:block" />
     </Link>
