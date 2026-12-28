@@ -43,10 +43,11 @@ export default function RegisterForm({ event: e }: { event: PublicEvent }) {
   return (
     <form onSubmit={submit} className="max-w-[560px]">
       <h2 className="text-[32px]">{full ? "It's full, " : "Put your name "}<span className="font-serif font-medium italic text-rose">{full ? "but you can wait." : "down."}</span></h2>
+      {e.audience === "teenovators" && <p className="mt-3 rounded-[8px] border-l-4 border-rose bg-yellow/40 px-4 py-3 text-sm">Teenovators only. Enter the email linked to your active TeenovateX account. Places and waitlisting still apply.</p>}
       {!full && e.spots_left !== null && e.spots_left <= 10 && <p className="mt-2 text-sm text-muted">{e.spots_left} {e.spots_left === 1 ? "place" : "places"} left</p>}
       <div className="mt-8 space-y-7">
         <LineField label="Full name" name="name" autoComplete="name" required minLength={2} maxLength={100} value={f.full_name} onChange={set("full_name")} />
-        <LineField label="Email" name="email" type="email" autoComplete="email" required value={f.email} onChange={set("email")} />
+        <LineField label={e.audience === "teenovators" ? "TeenovateX account email" : "Email"} name="email" type="email" autoComplete="email" required value={f.email} onChange={set("email")} />
         <fieldset>
           <legend className="text-sm font-medium">How old are you?</legend>
           <div className="mt-3 flex gap-8">
