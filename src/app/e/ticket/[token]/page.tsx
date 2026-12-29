@@ -17,6 +17,7 @@ import MoreEvents from "@/components/hosted/MoreEvents";
 import QuestionFields from "@/components/hosted/QuestionFields";
 import { LineArea } from "@/components/hosted/Field";
 import { Message } from "@/components/hosted/EventView";
+import ChallengeEntry from "@/components/hosted/ChallengeEntry";
 
 const TITLE: Record<string, [string, string]> = {
   invited: ["You're", "invited."], pending: ["Your request", "is with the organizers."], waitlisted: ["You're on", "the waitlist."],
@@ -28,7 +29,7 @@ export default function TicketPage() {
   const base = useEventBase();
   const [leaving, setLeaving] = useState(false);
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const q = useQuery({ queryKey: keys.hosted("ticket", token), queryFn: () => eventSiteApi.ticket(token) });
+  const q = useQuery({ queryKey: keys.hosted("ticket", token), queryFn: () => eventSiteApi.ticket(token), refetchInterval: 10_000 });
   const reply = useMutation({ mutationFn: (going: boolean) => eventSiteApi.reply(token, going, answers), onSuccess: () => { setLeaving(false); void q.refetch(); } });
   if (q.isPending) return <main className="wrap py-10"><Skeleton className="mx-auto h-[480px] max-w-[760px]" /></main>;
   if (q.isError) return <Message title={q.error instanceof ApiError && q.error.status === 404 ? "This ticket link doesn't work." : "That didn't load."}>Open the link from your most recent email, or ask the organizers to send it again.</Message>;
@@ -57,23 +58,24 @@ export default function TicketPage() {
   const waiting = documents.filter((d) => d.status !== "signed");
   return (
     <main className="wrap flex-1 pb-24 pt-6 md:pt-12">
-      <article className="mx-auto grid max-w-[860px] border border-ink bg-white shadow-[8px_8px_0_var(--pink)] md:grid-cols-[1fr_300px]">
+      <article className={`mx-auto grid max-w-[860px] border border-ink bg-white shadow-[8px_8px_0_var(--pink)] ${e.kind === "event" ? "md:grid-cols-[1fr_300px]" : ""}`}>
         <div className="p-6 sm:p-10">
           <div className="flex items-end gap-3"><span className="font-serif text-[104px] font-medium italic leading-[.76] tracking-[-0.06em]">{dayNumber(e.starts_at, e.timezone)}</span><span className="font-semibold leading-tight">{monthName(e.starts_at, e.timezone)}<br /><span className="font-normal text-muted">{weekday(e.starts_at, e.timezone)}</span></span></div>
           <h1 className="mt-8 text-[clamp(28px,4vw,42px)]">{e.title}</h1>
-          <p className="mt-4 leading-relaxed">{span(e)}<br />{e.location ?? <span className="text-muted">Place to be announced</span>}</p>
+          <p className="mt-4 leading-relaxed">{e.kind === "challenge" ? "Challenge launch: " : ""}{span(e)}<br />{e.kind === "challenge" ? <span className="text-muted">Your challenge workspace is below.</span> : e.location ?? <span className="text-muted">Place to be announced</span>}</p>
           <CalendarButton event={e} file={`ticket/${token}/event.ics`} className="mt-6" />
         </div>
-        <div className="flex flex-col items-center justify-center border-t border-dashed border-ink p-6 md:border-l md:border-t-0">
+        {e.kind === "event" && <div className="flex flex-col items-center justify-center border-t border-dashed border-ink p-6 md:border-l md:border-t-0">
           <Qr value={g.code!} />
           <p className="mt-4 text-center font-semibold leading-tight">{g.full_name}</p>
           <p className="mt-1 font-mono text-sm tracking-[.14em] text-muted">{g.code}</p>
           <SaveTicket event={e} name={g.full_name} code={g.code!} />
           {g.checked_in_at && <p className="mt-3 bg-yellow px-2 text-sm font-medium">Checked in</p>}
-        </div>
+        </div>}
       </article>
 
       <div className="mx-auto mt-12 max-w-[860px]">
+        {e.kind === "challenge" && q.data.challenge && <ChallengeEntry token={token} ticket={q.data} refresh={() => { void q.refetch(); }} />}
         {documents.length > 0 && !e.is_over && (
           <section>
             <h2 className="text-[26px]">{waiting.length ? <>Before you come, <span className="font-serif font-medium italic text-rose">{waiting.length === 1 ? "one thing to sign." : `${waiting.length} things to sign.`}</span></> : <>Paperwork: <span className="font-serif font-medium italic text-rose">all done.</span></>}</h2>
@@ -82,7 +84,7 @@ export default function TicketPage() {
             </ul>
           </section>
         )}
-        {e.is_over ? <Feedback token={token} given={g.feedback_rating} /> : !g.checked_in_at && <button className="mt-10 text-sm text-muted underline underline-offset-4 hover:text-rose" onClick={() => setLeaving(true)}>I can&rsquo;t make it any more</button>}
+        {e.kind === "event" && (e.is_over ? <Feedback token={token} given={g.feedback_rating} /> : !g.checked_in_at && <button className="mt-10 text-sm text-muted underline underline-offset-4 hover:text-rose" onClick={() => setLeaving(true)}>I can&rsquo;t make it any more</button>)}
         {error}
         <div className="mt-14 border-t border-line pt-8"><MoreEvents /></div>
       </div>

@@ -9,6 +9,7 @@ export type PublicEvent = {
   slug: string; title: string; description: string; starts_at: string; ends_at: string | null; timezone: string;
   location: string | null; location_hidden: boolean; cover_url: string | null; status: "published" | "cancelled";
   audience: "global" | "teenovators"; going: number | null; attended: number | null; faces: string[]; spots_left: number | null; is_over: boolean; registration_open: boolean; approval_required: boolean; waitlist_enabled: boolean;
+  kind: "event" | "challenge"; challenge_brief?: string | null; challenge_images?: string[]; challenge_rules?: string | null; judging_criteria?: string | null; prizes?: string | null; submission_guide?: string | null; submission_deadline?: string | null; submission_mode?: "internal" | "external"; submission_link?: string | null; launch_locked?: boolean; require_repo?: boolean; require_demo?: boolean; allow_resubmission?: boolean; max_team_size?: number;
   questions?: EventQuestion[]; hosts?: { name: string; avatar_url: string | null }[];
 };
 export type RegisterInput = { full_name: string; email: string; is_minor: boolean; guardian_name?: string; guardian_email?: string; answers: Record<string, string>; show_name?: boolean; website?: string };
@@ -17,7 +18,10 @@ export type Ticket = {
   questions: EventQuestion[];
   guest: { full_name: string; status: GuestStatus; code: string | null; checked_in_at: string | null; feedback_rating: number | null };
   documents: { title: string; required: boolean; status: SignatureStatus; by_guardian: boolean; signer_name: string; sign_token: string | null }[];
+  challenge: { launch_code: string | null; launched_at: string | null; launch_prompt: string | null; submission: ChallengeSubmission | null } | null;
 };
+export type ChallengeSubmission = { id: string; title: string; description: string; project_url: string; repo_url: string | null; demo_url: string | null; proof: string; teammates: string[]; created_at: string; updated_at: string };
+export type ChallengeSubmissionInput = Pick<ChallengeSubmission, "title" | "description" | "project_url" | "proof" | "teammates"> & { launch_code?: string; repo_url?: string; demo_url?: string };
 
 export type FieldType = "signature" | "initials" | "name" | "date" | "text" | "checkbox";
 export type DocField = { id: string; type: FieldType; page: number; x: number; y: number; w: number; h: number; label?: string; required: boolean };
@@ -36,6 +40,8 @@ export const eventSiteApi = {
   get: (slug: string) => request<PublicEvent>(`/hosted-events/${encodeURIComponent(slug)}`),
   register: (slug: string, data: RegisterInput) => request<{ status: GuestStatus }>(`/hosted-events/${encodeURIComponent(slug)}/register`, { method: "POST", body: json(data) }, { activity: false }),
   ticket: (token: string) => request<Ticket>(`/hosted-events/ticket/${token}`),
+  startChallenge: (token: string) => request<{ launch_code: string; launched_at: string }>(`/hosted-events/ticket/${token}/start`, { method: "POST" }, { activity: false }),
+  submitChallenge: (token: string, data: ChallengeSubmissionInput) => request<{ submission: ChallengeSubmission }>(`/hosted-events/ticket/${token}/submission`, { method: "PUT", body: json(data) }, { activity: false }),
   reply: (token: string, going: boolean, answers: Record<string, string> = {}) => request<{ status: GuestStatus }>(`/hosted-events/ticket/${token}/reply`, { method: "POST", body: json({ going, answers }) }, { activity: false }),
   feedback: (token: string, data: { rating: number; text?: string }) => request<unknown>(`/hosted-events/ticket/${token}/feedback`, { method: "POST", body: json(data) }, { activity: false }),
   signing: (token: string) => request<Signing>(`/hosted-events/sign/${token}`),
@@ -48,9 +54,11 @@ export const eventSiteApi = {
 export type HostedEvent = {
   id: string; slug: string; title: string; description: string; starts_at: string; ends_at: string | null; timezone: string; location: string | null;
   hide_location: boolean; cover_url: string | null; capacity: number | null; audience: "global" | "teenovators"; status: "draft" | "published" | "cancelled"; listed: boolean; registration_open: boolean;
+  kind: "event" | "challenge"; challenge_brief: string | null; challenge_images: string[]; challenge_rules: string | null; judging_criteria: string | null; prizes: string | null; submission_guide: string | null; submission_link: string | null; submission_mode: "internal" | "external"; submission_deadline: string | null; launch_prompt: string | null; launch_locked: boolean; require_repo: boolean; require_demo: boolean; allow_resubmission: boolean; max_team_size: number;
   approval_required: boolean; waitlist_enabled: boolean; questions: EventQuestion[]; auto_reminders: boolean; sign_reminder_days: number; feedback_email: boolean; show_guests: boolean; is_over: boolean;
 };
-export type HostedEventRow = Pick<HostedEvent, "id" | "slug" | "title" | "starts_at" | "ends_at" | "timezone" | "status" | "capacity" | "is_over"> & { going: number };
+export type HostedEventRow = Pick<HostedEvent, "id" | "slug" | "title" | "kind" | "starts_at" | "ends_at" | "submission_deadline" | "timezone" | "status" | "capacity" | "is_over"> & { going: number };
+export type ManagedSubmission = ChallengeSubmission & { event_id: string; guest: { full_name: string; email: string; status: GuestStatus; launched_at: string | null }; is_teenovator: boolean; team_members: { email: string; is_teenovator: boolean }[] };
 export type EventAccess = "staff" | "cohost" | "checkin";
 export type HostedEventDetail = {
   event: HostedEvent; access: EventAccess; required_documents: number;
@@ -84,7 +92,7 @@ export type Person = { full_name: string; email: string; is_minor: boolean; guar
 // The control side, used by Admin > Events.
 export const hostedAdminApi = {
   list: () => request<{ can_create: boolean; events: HostedEventRow[] }>("/hosted-events/manage", {}, authed),
-  create: (data: { title: string; starts_at: string; location?: string }) => send<HostedEvent>("/hosted-events/manage", "POST", data),
+  create: (data: { title: string; starts_at: string; location?: string; kind?: "event" | "challenge" }) => send<HostedEvent>("/hosted-events/manage", "POST", data),
   people: () => request<{ people: EventPerson[] }>("/hosted-events/manage/people", {}, authed),
   messagePeople: (data: { emails?: string[]; subject: string; body: string; test?: boolean; test_to?: string }) => send<{ sent: number; skipped: number; to?: string }>("/hosted-events/manage/people/message", "POST", data),
   forgetPerson: (email: string) => send(`/hosted-events/manage/people/${encodeURIComponent(email)}`, "DELETE"),
@@ -93,8 +101,11 @@ export const hostedAdminApi = {
   remove: (id: string) => send(at(id), "DELETE"),
   duplicate: (id: string) => send<HostedEvent>(at(id, "/duplicate"), "POST"),
   cover: (id: string, file: File) => upload<{ cover_url: string }>(at(id, "/cover"), "cover", file, "Uploading the cover"),
+  challengeImage: (id: string, file: File) => upload<{ images: string[] }>(at(id, "/challenge-images"), "image", file, "Uploading a challenge picture"),
+  removeChallengeImage: (id: string, index: number) => send<{ images: string[] }>(at(id, `/challenge-images/${index}`), "DELETE"),
 
   guests: (id: string) => request<{ guests: HostedGuest[] }>(at(id, "/guests"), {}, authed),
+  submissions: (id: string) => request<{ submissions: ManagedSubmission[] }>(at(id, "/submissions"), {}, authed),
   addGuest: (id: string, data: Person & { status: "approved" | "invited" }) => send(at(id, "/guests"), "POST", data),
   setStatus: (id: string, ids: string[], status: "approved" | "declined" | "waitlisted" | "cancelled") => send<{ changed: number; promoted: number }>(at(id, "/guests"), "PATCH", { ids, status }),
   editGuest: (id: string, guestId: string, data: Person) => send(at(id, `/guests/${guestId}`), "PATCH", data),
