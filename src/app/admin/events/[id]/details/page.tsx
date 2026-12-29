@@ -10,7 +10,8 @@ import { Check, LineArea, LineField, LineSelect } from "@/components/hosted/Fiel
 import { text, useAct, useEvent } from "@/components/hosted/admin/shared";
 
 const start = (e: HostedEvent) => ({
-  title: e.title, description: e.description, starts: toLocalInput(e.starts_at, e.timezone), ends: e.ends_at ? toLocalInput(e.ends_at, e.timezone) : "", location: e.location ?? "", capacity: e.capacity ? String(e.capacity) : "", slug: e.slug,
+  title: e.title, description: e.description, kind: e.kind, starts: toLocalInput(e.starts_at, e.timezone), ends: e.ends_at ? toLocalInput(e.ends_at, e.timezone) : "", location: e.location ?? "", capacity: e.capacity ? String(e.capacity) : "", slug: e.slug,
+  challenge_brief: e.challenge_brief ?? "", challenge_rules: e.challenge_rules ?? "", judging_criteria: e.judging_criteria ?? "", prizes: e.prizes ?? "", submission_guide: e.submission_guide ?? "", submission_link: e.submission_link ?? "", submission_mode: e.submission_mode, submission_deadline: e.submission_deadline ? toLocalInput(e.submission_deadline, e.timezone) : "", launch_prompt: e.launch_prompt ?? "", launch_locked: e.launch_locked, require_repo: e.require_repo, require_demo: e.require_demo, allow_resubmission: e.allow_resubmission, max_team_size: String(e.max_team_size),
   audience: e.audience, hide_location: e.hide_location, listed: e.listed, registration_open: e.registration_open, approval_required: e.approval_required, waitlist_enabled: e.waitlist_enabled, show_guests: e.show_guests,
   auto_reminders: e.auto_reminders, feedback_email: e.feedback_email, sign_reminder_days: String(e.sign_reminder_days),
 });
@@ -25,7 +26,7 @@ export default function DetailsPage() {
   const [notify, setNotify] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState<"cancel" | "delete" | null>(null);
-  const set = (k: "title" | "description" | "starts" | "ends" | "location" | "capacity" | "slug") => (x: { target: { value: string } }) => setF((s) => ({ ...s, [k]: x.target.value }));
+  const set = (k: "title" | "description" | "starts" | "ends" | "location" | "capacity" | "slug" | "challenge_brief" | "challenge_rules" | "judging_criteria" | "prizes" | "submission_guide" | "submission_link" | "submission_deadline" | "launch_prompt" | "max_team_size") => (x: { target: { value: string } }) => setF((s) => ({ ...s, [k]: x.target.value }));
   const toggle = (k: Switch, label: string, hint?: string) => <Check checked={f[k]} onChange={(v) => setF((s) => ({ ...s, [k]: v }))}>{label}{hint && <span className="block text-sm text-muted">{hint}</span>}</Check>;
   const was = start(e);
   const moved = f.starts !== was.starts || f.location.trim() !== was.location;
@@ -34,9 +35,10 @@ export default function DetailsPage() {
   const submit = (ev: FormEvent) => {
     ev.preventDefault();
     if (f.ends && f.ends <= f.starts) return setError("It has to end after it starts.");
+    if (f.kind === "challenge" && (!f.submission_deadline || (f.launch_locked && (f.submission_deadline <= f.starts || !f.launch_prompt.trim())) || !f.challenge_brief.trim() || (f.submission_mode === "external" && !f.submission_link.startsWith("https://")))) return setError("Add a brief and deadline. Launch-locked challenges need a secret prompt and deadline after launch. External submissions need an https link.");
     setError(null);
     act.mutate({
-      run: () => hostedAdminApi.update(e.id, { title: f.title, description: f.description, location: f.location.trim() || null, capacity: f.capacity ? Number(f.capacity) : null, audience: f.audience, slug: f.slug, starts_at: fromLocalInput(f.starts, e.timezone), ends_at: f.ends ? fromLocalInput(f.ends, e.timezone) : null, hide_location: f.hide_location, listed: f.listed, registration_open: f.registration_open, approval_required: f.approval_required, waitlist_enabled: f.waitlist_enabled, show_guests: f.show_guests, auto_reminders: f.auto_reminders, feedback_email: f.feedback_email, sign_reminder_days: Number(f.sign_reminder_days), ...(tell && { notify }) }),
+      run: () => hostedAdminApi.update(e.id, { title: f.title, description: f.description, kind: f.kind, challenge_brief: f.challenge_brief.trim() || null, challenge_rules: f.challenge_rules.trim() || null, judging_criteria: f.judging_criteria.trim() || null, prizes: f.prizes.trim() || null, submission_guide: f.submission_guide.trim() || null, launch_prompt: f.launch_prompt.trim() || null, launch_locked: f.launch_locked, require_repo: f.require_repo, require_demo: f.require_demo, allow_resubmission: f.allow_resubmission, max_team_size: Number(f.max_team_size), submission_mode: f.submission_mode, submission_link: f.submission_link.trim() || null, submission_deadline: f.submission_deadline ? fromLocalInput(f.submission_deadline, e.timezone) : null, location: f.location.trim() || null, capacity: f.capacity ? Number(f.capacity) : null, audience: f.audience, slug: f.slug, starts_at: fromLocalInput(f.starts, e.timezone), ends_at: f.ends ? fromLocalInput(f.ends, e.timezone) : null, hide_location: f.hide_location, listed: f.listed, registration_open: f.registration_open, approval_required: f.approval_required, waitlist_enabled: f.waitlist_enabled, show_guests: f.show_guests, auto_reminders: f.auto_reminders, feedback_email: f.feedback_email, sign_reminder_days: Number(f.sign_reminder_days), ...(tell && { notify }) }),
       done: tell && notify ? "Saved. We're telling the guests." : "Saved.",
     });
   };
@@ -45,15 +47,33 @@ export default function DetailsPage() {
     <form onSubmit={submit} className="space-y-14">
       <div className="grid grid-cols-1 gap-10">
         <div><CoverPicker current={e.cover_url} onPick={(file) => act.mutate({ run: () => hostedAdminApi.cover(e.id, file), done: "Cover updated." })} />{!e.cover_url && <p className="mt-3 text-sm text-rose">Needed before you can publish.</p>}</div>
+        {f.kind === "challenge" && <div><h2 className="text-lg font-semibold">More challenge pictures</h2><p className="mt-1 text-sm text-muted">Add up to eight supporting images. Your cover is the main picture.</p><div className="mt-4 flex flex-wrap gap-3">{e.challenge_images.map((url, index) => <div key={index} className="w-32"><img src={url} alt={`Challenge image ${index + 1}`} className="aspect-square w-full border border-ink object-cover" /><button type="button" className="mt-1 text-sm underline" onClick={() => act.mutate({ run: () => hostedAdminApi.removeChallengeImage(e.id, index), done: "Picture removed." })}>Remove</button></div>)}</div>{e.challenge_images.length < 8 && <label className="mt-4 inline-block cursor-pointer border border-ink px-4 py-2 text-sm font-semibold">Upload picture<input className="sr-only" type="file" accept="image/*" onChange={(ev) => { const file = ev.target.files?.[0]; if (file) act.mutate({ run: () => hostedAdminApi.challengeImage(e.id, file), done: "Picture added." }); ev.target.value = ""; }} /></label>}</div>}
         <div className="space-y-7">
           <LineField label="Name" required minLength={3} maxLength={120} value={f.title} onChange={set("title")} />
-          <div className="grid gap-7 sm:grid-cols-2"><LineField label="Starts" type="datetime-local" required value={f.starts} onChange={set("starts")} /><LineField label="Ends (optional)" type="datetime-local" value={f.ends} onChange={set("ends")} /></div>
+          <LineSelect label="Type" value={f.kind} onChange={(value) => setF((s) => ({ ...s, kind: value as Form["kind"] }))} options={[{ value: "event", label: "Event" }, { value: "challenge", label: "Challenge" }]} />
+          <div className="grid gap-7 sm:grid-cols-2"><LineField label={f.kind === "challenge" ? "Challenge launches" : "Starts"} type="datetime-local" required value={f.starts} onChange={set("starts")} />{f.kind === "event" && <LineField label="Ends (optional)" type="datetime-local" value={f.ends} onChange={set("ends")} />}</div>
           <LineField label="Place or meeting link" maxLength={300} value={f.location} onChange={set("location")} />
           {toggle("hide_location", "Only show the place to confirmed guests")}
-          <LineArea label="About the event" rows={7} maxLength={6000} value={f.description} onChange={set("description")} />
+          <LineArea label={f.kind === "challenge" ? "Introduction" : "About the event"} rows={7} maxLength={6000} value={f.description} onChange={set("description")} />
           <LineField label="Link" required maxLength={80} value={f.slug} onChange={set("slug")} hint={f.slug !== e.slug && e.status === "published" ? <span className="text-rose">Links you&rsquo;ve already shared will stop working.</span> : `events.teenovatex.org/${f.slug}`} />
         </div>
       </div>
+
+      {f.kind === "challenge" && <Section title="Challenge brief & submission">
+        <div className="border border-ink bg-white p-5 text-sm leading-relaxed"><strong className="text-base">Challenge setup guide</strong><ol className="mt-3 list-decimal space-y-2 pl-5"><li>Write the goal, expected outcome and any starter resources in the brief. Keep the secret launch twist out of this public field.</li><li>Decide who is eligible, whether teams are allowed, whether existing work or AI tools are allowed, and how reused assets must be credited. Put those in the rules.</li><li>State what judges score: usefulness, originality, execution, documentation and presentation. Add weights if you have them.</li><li>Say exactly what to submit: project URL, code repository, demo/video, screenshots or a write-up. Turn on required links below.</li><li>Set the launch and deadline in Lagos time; test the ticket flow before announcing. Registration can open earlier and still respects seats, waitlist and approval.</li><li>For a locked launch, write a fresh prompt that participants must incorporate. Ask them to show their personal code in the project and proof. Organizers still need to review authenticity.</li><li>For external submissions, make the external form collect project links, team emails and the personal code when locked. Entries from that form are reviewed there. Verify eligibility and the deadline in that tool too; this site cannot enforce rules inside another service.</li><li>Use the Emails tab to announce rule changes and the Guests tab to prioritize Teenovators at a global challenge.</li></ol></div>
+        <LineArea label="Full challenge brief" rows={8} maxLength={12000} required value={f.challenge_brief} onChange={set("challenge_brief")} />
+        <LineArea label="Rules and eligibility" rows={5} maxLength={8000} value={f.challenge_rules} onChange={set("challenge_rules")} />
+        <LineArea label="Judging criteria" rows={4} maxLength={8000} value={f.judging_criteria} onChange={set("judging_criteria")} />
+        <LineArea label="Prizes or recognition" rows={3} maxLength={5000} value={f.prizes} onChange={set("prizes")} />
+        <LineArea label="How to start and what to submit" rows={4} maxLength={8000} value={f.submission_guide} onChange={set("submission_guide")} />
+        {toggle("launch_locked", "Lock participation until launch", "When on, the prompt and personal code unlock at launch. Turn off to accept projects made earlier.")}
+        <LineField label="Maximum team size (including applicant)" type="number" min={1} max={20} required value={f.max_team_size} onChange={set("max_team_size")} />
+        {f.submission_mode === "internal" && <>{toggle("require_repo", "Require a source repository")}{toggle("require_demo", "Require a live demo or video")}{toggle("allow_resubmission", "Allow edits until the deadline", "Off makes each submission final.")}</>}
+        {f.launch_locked && <><LineArea label="Secret launch prompt" rows={3} maxLength={4000} required value={f.launch_prompt} onChange={set("launch_prompt")} /><p className="text-sm text-muted">Hidden until launch. Give entrants an element they must incorporate and show in their proof.</p></>}
+        <LineField label="Submission deadline" hint="Lagos time; submissions close at this exact time" type="datetime-local" required value={f.submission_deadline} onChange={set("submission_deadline")} />
+        <LineSelect label="Where to submit" value={f.submission_mode} onChange={(value) => setF((s) => ({ ...s, submission_mode: value as Form["submission_mode"] }))} options={[{ value: "internal", label: "On this site (from participant ticket)" }, { value: "external", label: "External form or platform" }]} />
+        {f.submission_mode === "external" && <LineField label="Submission link" type="url" required maxLength={2000} value={f.submission_link} onChange={set("submission_link")} hint="Use an https form that collects each participant's launch code." />}
+      </Section>}
 
       <Section title="Registration">
         <LineSelect label="Who can register?" value={f.audience} onChange={(value) => setF((s) => ({ ...s, audience: value as Form["audience"] }))} options={[{ value: "global", label: "Everyone · global event" }, { value: "teenovators", label: "Teenovators only" }]} />
@@ -68,7 +88,7 @@ export default function DetailsPage() {
 
       <Section title="Automatic emails">
         {toggle("auto_reminders", "Remind guests a day and an hour before")}
-        {toggle("feedback_email", "Ask how it went afterwards")}
+        {f.kind === "event" && toggle("feedback_email", "Ask how it went afterwards")}
         <LineSelect label="Chase unsigned forms" className="max-w-[240px]" value={f.sign_reminder_days} onChange={(v) => setF({ ...f, sign_reminder_days: v })} options={[...new Set(["1", "2", "3", "7", f.sign_reminder_days])].filter((d) => d !== "0").sort((a, b) => Number(a) - Number(b)).map((d) => ({ value: d, label: d === "1" ? "Every day" : `Every ${d} days` })).concat({ value: "0", label: "Never" })} />
       </Section>
 
