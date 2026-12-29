@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import { colors } from "./src/styles/tokens";
 
 const config: Config = {
   content: [
@@ -8,15 +9,8 @@ const config: Config = {
   ],
   theme: {
     extend: {
-      colors: {
-        cream: "#fff9eb",
-        ink: "#262822",
-        yellow: "#f5e89e",
-        pink: "#f3aac7",
-        line: "#d9d6c9",
-        muted: "#5c6055",
-        rose: "#8d355b",
-      },
+      // Every colour comes from src/styles/tokens.ts; see docs/design-system.md.
+      colors,
       fontFamily: {
         sans: ["var(--font-poppins)", "sans-serif"],
         serif: ["var(--font-playfair)", "Georgia", "serif"],

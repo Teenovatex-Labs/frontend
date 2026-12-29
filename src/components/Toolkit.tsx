@@ -34,7 +34,7 @@ const FEATURES = [
     name: "Meet Alfred",
     title: "A curious companion.",
     body: "Ask Alfred for help finding your next step, or let him guide you through applying to join.",
-    cardClass: "bg-[#292b25] text-cream",
+    cardClass: "bg-ink text-cream",
   },
   {
     tag: "04 / TX",
@@ -44,7 +44,7 @@ const FEATURES = [
     name: "Mentorship",
     title: "Learn from experience.",
     body: "We’re building thoughtful ways to learn from experienced mentors as you develop your skills.",
-    cardClass: "bg-[#f5d8e3] mt-6",
+    cardClass: "bg-blush mt-6",
   },
   {
     tag: "05 / TX",
@@ -54,7 +54,7 @@ const FEATURES = [
     name: "Collaboration",
     title: "Make room for teamwork.",
     body: "We’re making more room for teams to build together. Labs are already a place to begin.",
-    cardClass: "bg-[#f9f4d9]",
+    cardClass: "bg-butter",
   },
 ];
 

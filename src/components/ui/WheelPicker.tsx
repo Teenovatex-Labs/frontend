@@ -285,7 +285,7 @@ export default function WheelPicker({ value, onChange, min, max, step = 1, label
         className={`relative cursor-grab touch-pan-y overflow-hidden rounded-xl outline-none active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-yellow ${compact ? "mt-3 h-14" : "mt-6 h-20"}`}
       >
         {/* The marker stays put; the ruler moves under it. */}
-        <span aria-hidden className="absolute left-1/2 top-0 z-10 h-3 w-1 -translate-x-1/2 rounded-full bg-[#ff7a1a]" />
+        <span aria-hidden className="absolute left-1/2 top-0 z-10 h-3 w-1 -translate-x-1/2 rounded-full bg-signal" />
         <div className="absolute inset-x-0 bottom-0 top-4">
           {Array.from({ length: count }, (_, i) => {
             const v = min + i * step;
