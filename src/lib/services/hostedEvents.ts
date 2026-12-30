@@ -8,7 +8,7 @@ export type EventQuestion = { id: string; label: string; type: "text" | "long" |
 export type PublicEvent = {
   slug: string; title: string; description: string; starts_at: string; ends_at: string | null; timezone: string;
   location: string | null; location_hidden: boolean; cover_url: string | null; status: "published" | "cancelled";
-  audience: "global" | "teenovators"; going: number | null; attended: number | null; faces: string[]; spots_left: number | null; is_over: boolean; registration_open: boolean; approval_required: boolean; waitlist_enabled: boolean;
+  audience: "global" | "teenovators"; going: number | null; attended: number | null; faces: string[]; spots_left: number | null; is_over: boolean; registration_open: boolean; approval_required: boolean; waitlist_all: boolean; waitlist_enabled: boolean;
   kind: "event" | "challenge"; challenge_brief?: string | null; challenge_images?: string[]; challenge_rules?: string | null; judging_criteria?: string | null; prizes?: string | null; submission_guide?: string | null; submission_deadline?: string | null; submission_mode?: "internal" | "external"; submission_link?: string | null; launch_locked?: boolean; require_repo?: boolean; require_demo?: boolean; allow_resubmission?: boolean; max_team_size?: number;
   questions?: EventQuestion[]; hosts?: { name: string; avatar_url: string | null }[];
 };
@@ -55,7 +55,7 @@ export type HostedEvent = {
   id: string; slug: string; title: string; description: string; starts_at: string; ends_at: string | null; timezone: string; location: string | null;
   hide_location: boolean; cover_url: string | null; capacity: number | null; audience: "global" | "teenovators"; status: "draft" | "published" | "cancelled"; listed: boolean; registration_open: boolean;
   kind: "event" | "challenge"; challenge_brief: string | null; challenge_images: string[]; challenge_rules: string | null; judging_criteria: string | null; prizes: string | null; submission_guide: string | null; submission_link: string | null; submission_mode: "internal" | "external"; submission_deadline: string | null; launch_prompt: string | null; launch_locked: boolean; require_repo: boolean; require_demo: boolean; allow_resubmission: boolean; max_team_size: number;
-  approval_required: boolean; waitlist_enabled: boolean; questions: EventQuestion[]; auto_reminders: boolean; sign_reminder_days: number; feedback_email: boolean; show_guests: boolean; is_over: boolean;
+  approval_required: boolean; waitlist_all: boolean; waitlist_enabled: boolean; questions: EventQuestion[]; auto_reminders: boolean; sign_reminder_days: number; feedback_email: boolean; show_guests: boolean; is_over: boolean;
 };
 export type HostedEventRow = Pick<HostedEvent, "id" | "slug" | "title" | "kind" | "starts_at" | "ends_at" | "submission_deadline" | "timezone" | "status" | "capacity" | "is_over"> & { going: number };
 export type ManagedSubmission = ChallengeSubmission & { event_id: string; guest: { full_name: string; email: string; status: GuestStatus; launched_at: string | null }; is_teenovator: boolean; team_members: { email: string; is_teenovator: boolean }[] };
