@@ -10,9 +10,9 @@ import MoreEvents from "./MoreEvents";
 import QuestionFields from "./QuestionFields";
 
 const DONE: Record<string, [string, string]> = {
-  approved: ["You're on the list.", "Your ticket is in your inbox. It has the QR code we scan at the door."],
+  approved: ["You're in.", "Your confirmation and private ticket are in your inbox."],
   pending: ["Request sent.", "The organizers read every request. We'll email you when they decide."],
-  waitlisted: ["You're on the waitlist.", "We'll email you the moment a place opens up."],
+  waitlisted: ["You're on the waitlist.", "This is not a confirmed place yet. We'll email you if you're accepted."],
 };
 
 export default function RegisterForm({ event: e }: { event: PublicEvent }) {
@@ -42,7 +42,8 @@ export default function RegisterForm({ event: e }: { event: PublicEvent }) {
   };
   return (
     <form onSubmit={submit} className="max-w-[560px]">
-      <h2 className="text-[32px]">{full ? "It's full, " : "Put your name "}<span className="font-serif font-medium italic text-rose">{full ? "but you can wait." : "down."}</span></h2>
+      <h2 className="text-[32px]">{e.waitlist_all ? "Join the " : full ? "It's full, " : "Put your name "}<span className="font-serif font-medium italic text-rose">{e.waitlist_all ? "waitlist." : full ? "but you can wait." : "down."}</span></h2>
+      {e.waitlist_all && <p className="mt-3 text-sm text-muted">Everyone starts on the waitlist. Organizers will email you if they confirm your place.</p>}
       {e.audience === "teenovators" && <p className="mt-3 rounded-[8px] border-l-4 border-rose bg-yellow/40 px-4 py-3 text-sm">Teenovators only. Enter the email linked to your active TeenovateX account. Places and waitlisting still apply.</p>}
       {!full && e.spots_left !== null && e.spots_left <= 10 && <p className="mt-2 text-sm text-muted">{e.spots_left} {e.spots_left === 1 ? "place" : "places"} left</p>}
       <div className="mt-8 space-y-7">
@@ -66,7 +67,7 @@ export default function RegisterForm({ event: e }: { event: PublicEvent }) {
         <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={f.website} onChange={set("website")} className="absolute -left-[9999px]" />
       </div>
       {error && <p role="alert" className="mt-6 text-sm text-rose">{error}</p>}
-      <button type="submit" disabled={save.isPending} className="btn mt-8 w-full disabled:opacity-60 sm:w-auto">{save.isPending ? "Sending…" : full ? "Join the waitlist" : e.approval_required ? "Ask for a place" : "Register"}</button>
+      <button type="submit" disabled={save.isPending} className="btn mt-8 w-full disabled:opacity-60 sm:w-auto">{save.isPending ? "Sending…" : e.waitlist_all || full ? "Join the waitlist" : e.approval_required ? "Ask for a place" : "Register"}</button>
       <p className="mt-4 text-xs text-muted">We use this to run the event, and may email you about future ones. You can stop those at any time.</p>
     </form>
   );
