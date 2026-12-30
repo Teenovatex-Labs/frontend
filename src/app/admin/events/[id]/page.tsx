@@ -24,6 +24,8 @@ export default function GuestsPage() {
   const [filter, setFilter] = useState<Filter>("all");
   const [find, setFind] = useState("");
   const [membersOnly, setMembersOnly] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [bulk, setBulk] = useState<"approved" | "waitlisted" | "declined" | null>(null);
   const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const q = useQuery({ queryKey: keys.hosted("manage", e.id, "guests"), queryFn: () => hostedAdminApi.guests(e.id) });
@@ -31,10 +33,15 @@ export default function GuestsPage() {
 
   const all = q.data?.guests ?? [];
   const term = find.trim().toLowerCase();
-  const rows = all.filter((g) => (filter === "all" ? g.status !== "declined" && g.status !== "cancelled" : filter === "unsigned" ? g.status === "approved" && !g.ready : g.status === filter) && (!membersOnly || g.is_teenovator) && (!term || `${g.full_name} ${g.email} ${g.guardian_name ?? ""} ${g.guardian_email ?? ""}`.toLowerCase().includes(term)));
+  const rows = all.filter((g) => (filter === "all" ? true : filter === "unsigned" ? g.status === "approved" && !g.ready : g.status === filter) && (!membersOnly || g.is_teenovator) && (!term || `${g.full_name} ${g.email} ${g.guardian_name ?? ""} ${g.guardian_email ?? ""}`.toLowerCase().includes(term)));
   const open = all.find((g) => g.id === openId);
   const filters: { id: Filter; label: string }[] = [{ id: "all", label: "Everyone" }, ...(counts.unsigned ? [{ id: "unsigned" as const, label: `To sign ${counts.unsigned}` }] : []), ...(["approved", "pending", "waitlisted", "invited", "declined", "cancelled"] as const).filter((s) => counts[s] > 0).map((s) => ({ id: s, label: `${WORD[s]} ${counts[s]}` }))];
-  const pending = rows.filter((g) => g.status === "pending");
+  const selectedRows = all.filter((g) => selected.includes(g.id));
+  const move = (ids: string[], status: "approved" | "waitlisted" | "declined") => {
+    const changed = all.filter((g) => ids.includes(g.id) && g.status !== status);
+    if (!changed.length) return setBulk(null);
+    act.mutate({ run: () => hostedAdminApi.setStatus(e.id, changed.map((g) => g.id), status), done: `${changed.length} ${changed.length === 1 ? "person" : "people"} moved to ${WORD[status].toLowerCase()}. Status emails queued.` }, { onSuccess: () => { setSelected([]); setBulk(null); } });
+  };
 
   const csv = () => {
     // A leading = + - or @ would run as a formula when the file is opened in a spreadsheet.
@@ -46,27 +53,30 @@ export default function GuestsPage() {
 
   return (
     <>
+      <div className="mb-6 border-l-4 border-rose bg-white p-4 text-sm"><strong>Decide who gets a place.</strong> New registrations currently {e.waitlist_all ? "join the waitlist" : e.approval_required ? "wait for your approval" : "get a place if seats are free"}. Select people below for a bulk decision, or use the actions on each row. <a href={`/admin/events/${e.id}/details`} className="font-semibold underline underline-offset-4">Change the registration default</a>. Each status change queues its own email.</div>
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
         <Words label="Show" value={filter} onChange={setFilter} options={filters} />
         <div className="flex flex-wrap items-center gap-5"><label className="flex cursor-pointer items-center gap-2 text-sm font-medium"><input type="checkbox" checked={membersOnly} onChange={(x) => setMembersOnly(x.target.checked)} className="h-4 w-4 accent-ink" />Teenovators only</label><button className={text} onClick={csv} disabled={!rows.length}>Export</button><button className="btn btn-sm" onClick={() => setAdding(true)}>Add guest</button></div>
       </div>
       {all.length > 8 && <input type="search" aria-label="Find a guest" placeholder="Find a name or email" value={find} onChange={(x) => setFind(x.target.value)} className="mt-6 w-full border-b border-line bg-transparent py-2 outline-none placeholder:text-muted focus:border-rose" />}
-      {pending.length > 1 && filter === "pending" && <button className={`${text} mt-5`} disabled={act.isPending} onClick={() => act.mutate({ run: () => hostedAdminApi.setStatus(e.id, pending.map((g) => g.id), "approved"), done: `${pending.length} approved. We're emailing their tickets.` })}>Approve all {pending.length}</button>}
+      {!!rows.length && <div className="mt-5 flex flex-wrap items-center gap-4 border-y border-line py-3 text-sm"><label className="flex items-center gap-2"><input type="checkbox" aria-label="Select all visible guests" checked={rows.every((g) => selected.includes(g.id))} onChange={(ev) => setSelected((current) => ev.target.checked ? [...new Set([...current, ...rows.map((g) => g.id)])] : current.filter((id) => !rows.some((g) => g.id === id)))} />Select visible</label>{!!selectedRows.length && <><span className="text-muted">{selectedRows.length} selected</span><button className={text} disabled={act.isPending} onClick={() => setBulk("approved")}>Accept</button><button className={text} disabled={act.isPending} onClick={() => setBulk("waitlisted")}>Waitlist</button><button className={`${text} text-rose`} disabled={act.isPending} onClick={() => setBulk("declined")}>Decline</button><button className={text} onClick={() => setSelected([])}>Clear</button></>}</div>}
       <div className="mt-6">
         {q.isPending ? <Skeleton className="h-48 w-full" /> : q.isError ? <Empty>The guest list didn&rsquo;t load.</Empty> : !rows.length ? <Empty>{term ? "Nobody matches that." : "Nobody here yet."}</Empty> : (
           <ul className="border-t border-line">
             {rows.map((g) => (
               <li key={g.id} className="flex items-center gap-4 border-b border-line">
+                <input type="checkbox" aria-label={`Select ${g.full_name}`} checked={selected.includes(g.id)} onChange={(ev) => setSelected((current) => ev.target.checked ? [...current, g.id] : current.filter((id) => id !== g.id))} />
                 <button className="grid min-w-0 flex-1 gap-x-6 py-3.5 text-left hover:text-rose sm:grid-cols-[1fr_1fr]" onClick={() => setOpenId(g.id)}>
                   <span className="truncate font-medium">{g.full_name}{g.is_teenovator && <span className="ml-2 rounded-[5px] bg-yellow px-1.5 py-0.5 text-[10px] font-bold text-ink">Teenovator</span>}</span><span className="truncate text-sm text-muted">{note(g, e.timezone)}</span>
                 </button>
-                {g.status === "pending" && <span className="flex gap-4"><button className={`${text} font-semibold`} disabled={act.isPending} onClick={() => act.mutate({ run: () => hostedAdminApi.setStatus(e.id, [g.id], "approved"), done: `${g.full_name} is in.` })}>Approve</button><button className={text} disabled={act.isPending} onClick={() => act.mutate({ run: () => hostedAdminApi.setStatus(e.id, [g.id], "declined"), done: "Declined." })}>Decline</button></span>}
+                <span className="flex flex-wrap gap-3 text-xs">{g.status !== "approved" && <button className={text} disabled={act.isPending} onClick={() => move([g.id], "approved")}>Accept</button>}{g.status !== "waitlisted" && <button className={text} disabled={act.isPending} onClick={() => move([g.id], "waitlisted")}>Waitlist</button>}{g.status !== "declined" && <button className={`${text} text-rose`} disabled={act.isPending} onClick={() => move([g.id], "declined")}>Decline</button>}</span>
               </li>
             ))}
           </ul>
         )}
       </div>
       <Dialog open={adding} onClose={() => setAdding(false)} title="Add a guest"><GuestForm onDone={() => setAdding(false)} /></Dialog>
+      <ConfirmDialog open={bulk !== null} onClose={() => setBulk(null)} title={`${bulk === "approved" ? "Accept" : bulk === "waitlisted" ? "Waitlist" : "Decline"} ${selectedRows.filter((g) => g.status !== bulk).length} people?`} confirmLabel="Update and email" pending={act.isPending} tone={bulk === "declined" ? "danger" : undefined} onConfirm={() => { if (bulk && selectedRows.length) move(selectedRows.map((g) => g.id), bulk); }}>{selectedRows.filter((g) => g.status !== bulk).length} people will get an email matching their new status. Acceptance needs enough free seats.</ConfirmDialog>
       {open && <GuestCard key={open.id} guest={open} onClose={() => setOpenId(null)} />}
     </>
   );
@@ -96,6 +106,8 @@ function GuestCard({ guest: g, onClose }: { guest: HostedGuest; onClose: () => v
           </dl>
           <div className="mt-7 flex flex-wrap gap-x-5 gap-y-3 border-t border-line pt-5">
             {g.status !== "approved" && <button className={`${text} font-semibold`} disabled={act.isPending} onClick={() => move("approved", "They're in. We're emailing the ticket.")}>Give a place</button>}
+            {g.status !== "waitlisted" && <button className={text} disabled={act.isPending} onClick={() => move("waitlisted", "Moved to the waitlist. We're emailing them.")}>Move to waitlist</button>}
+            {g.status !== "declined" && <button className={`${text} text-rose`} disabled={act.isPending} onClick={() => move("declined", "Declined. We're emailing them.")}>Decline</button>}
             {g.status === "approved" && <button className={text} disabled={act.isPending} onClick={() => act.mutate({ run: () => hostedAdminApi.resendTicket(e.id, g.id), done: "Ticket sent again." })}>Resend ticket</button>}
             <button className={text} onClick={() => setMode("edit")}>Edit</button>
             {g.status === "approved" && <button className={text} disabled={act.isPending} onClick={() => move("cancelled", "Place cancelled.")}>Cancel place</button>}

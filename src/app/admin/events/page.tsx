@@ -45,10 +45,10 @@ function List({ events }: { events: HostedEventRow[] }) {
     <ul className="border-t border-ink">
       {events.map((e) => (
         <li key={e.id} className="border-b border-line">
-          <Link href={`/admin/events/${e.id}`} className="group grid grid-cols-[72px_1fr] items-center gap-x-4 py-5 sm:grid-cols-[96px_1fr_auto]">
+          <Link href={`/admin/events/${e.id}${e.kind === "challenge" ? "/details#challenge-setup" : ""}`} className="group grid grid-cols-[72px_1fr] items-center gap-x-4 py-5 sm:grid-cols-[96px_1fr_auto]">
             <span className="leading-none"><span className="font-serif text-[44px] font-medium italic tracking-[-0.05em]">{dayNumber(e.starts_at, e.timezone)}</span> <span className="text-xs font-semibold">{monthName(e.starts_at, e.timezone, "short")}</span></span>
             <span className="min-w-0"><span className="block truncate text-xl font-semibold tracking-[-0.03em] underline-offset-4 group-hover:underline">{e.title}</span><span className="text-sm text-muted">{e.kind === "challenge" ? "Challenge · " : ""}{span(e)}{e.status !== "published" && <span className="text-rose"> · {e.status === "draft" ? "Draft, not public yet" : "Cancelled"}</span>}</span></span>
-            <span className="col-start-2 text-sm tabular-nums sm:col-start-3">{e.going}{e.capacity ? ` of ${e.capacity}` : ""} going</span>
+            <span className="col-start-2 text-sm tabular-nums sm:col-start-3">{e.going}{e.capacity ? ` of ${e.capacity}` : ""} going{e.kind === "challenge" && <span className="block font-semibold underline">Edit challenge setup →</span>}</span>
           </Link>
         </li>
       ))}
