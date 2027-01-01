@@ -1,6 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { keys } from "@/lib/labs";
+import { membershipSummary, rehearsal } from "@/lib/hostReview";
 import { useRouter } from "next/navigation";
 import { hostedAdminApi, type HostedEvent } from "@/lib/services";
 import { fromLocalInput, toLocalInput } from "@/lib/eventTime";
@@ -23,6 +26,10 @@ export default function DetailsPage() {
   const router = useRouter();
   const act = useAct();
   const [f, setF] = useState<Form>(() => start(e));
+  const restricting = f.audience === "teenovators" && e.audience === "global";
+  const review = useQuery({queryKey:keys.hosted("manage",e.id,"guests"), queryFn:()=>hostedAdminApi.guests(e.id), enabled:restricting && access !== "checkin"});
+  const mismatches = membershipSummary(review.data?.guests ?? []);
+  const [simulate,setSimulate] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [preview, setPreview] = useState(false);
   const converting = e.kind === "event" && f.kind === "challenge" && Date.parse(e.starts_at) <= Date.now();
@@ -37,6 +44,7 @@ export default function DetailsPage() {
 
   const submit = (ev: FormEvent) => {
     ev.preventDefault();
+    if (restricting && mismatches.length) return setError("Resolve the guest membership checks before changing the audience.");
     if (converting && (access !== "staff" || !confirmed || e.is_over || e.status !== "published" || f.starts !== was.starts || f.slug !== was.slug)) return setError("Staff must confirm an ongoing conversion. Keep the original start and link.");
     if (f.ends && f.ends <= f.starts) return setError("It has to end after it starts.");
     if (f.kind === "challenge" && (!f.submission_deadline || (f.launch_locked && (f.submission_deadline <= f.starts || !f.launch_prompt.trim())) || !f.challenge_brief.trim() || (f.submission_mode === "external" && !f.submission_link.startsWith("https://")))) return setError("Add a brief and deadline. Launch-locked challenges need a secret prompt and deadline after launch. External submissions need an https link.");
@@ -52,6 +60,18 @@ export default function DetailsPage() {
       <section className="space-y-3 border-y border-line py-5">
         <h2 className="text-xl font-semibold">Before you save</h2>
         <p>{f.audience === "teenovators" ? "Teenovators only" : "Global"} · {f.registration_open ? (f.waitlist_all ? "Waitlist first" : f.approval_required ? "Manual review" : "Automatic acceptance while seats last") : "Registration closed"} · {counts.approved} confirmed</p>
+        {restricting && <div className="border-l-4 border-rose pl-4" aria-live="polite">
+          <strong>{review.isFetching ? "Checking membership…" : review.isError ? "Couldn’t check membership. The server will verify when saving." : mismatches.length ? "Membership review required" : "Guest membership check passed"}</strong>
+          {mismatches.length > 0 && <p>{mismatches.map(x=>x.count+" "+x.status).join(" · ")} without a verified membership match. Keep this tab open while you review.</p>}
+          <a href={`/admin/events/${e.id}?review=membership`} target="_blank" rel="noopener" className="underline">Review guests ↗</a>
+          <button className="ml-4 underline" type="button" disabled={review.isFetching} onClick={()=>void review.refetch()}>Recheck</button>
+        </div>}
+        <details className="py-2">
+          <summary className="cursor-pointer font-semibold">Rehearse the published experience</summary>
+          <p className="my-2">Sample scenarios using these settings. No tickets or emails are sent. Capacity and individual answers are excluded.</p>
+          <label>Preview time ({e.timezone}) <input type="datetime-local" value={simulate || f.starts} onChange={ev=>setSimulate(ev.target.value)} /></label>
+          <dl>{rehearsal(f,simulate || f.starts).map(([who,result])=><div key={who} className="border-b py-2 sm:grid sm:grid-cols-2"><dt className="font-semibold">{who}</dt><dd>{result}</dd></div>)}</dl>
+        </details>
         {f.capacity && Number(f.capacity) < counts.approved && <p role="alert">Capacity is below current attendance. Review your guest list.</p>}
         {f.kind === "challenge" && <p>{f.submission_mode === "internal" ? "Ticket submissions" : "External form"} · {f.submission_deadline.replace("T"," ") || "Deadline missing"} ({e.timezone}) · {f.allow_resubmission ? "Editable until closing" : "One attempt"}</p>}
         {converting && (access === "staff" && !e.is_over && e.status === "published" ?
