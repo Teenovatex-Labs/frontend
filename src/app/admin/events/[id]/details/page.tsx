@@ -23,6 +23,9 @@ export default function DetailsPage() {
   const router = useRouter();
   const act = useAct();
   const [f, setF] = useState<Form>(() => start(e));
+  const [confirmed, setConfirmed] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const converting = e.kind === "event" && f.kind === "challenge" && Date.parse(e.starts_at) <= Date.now();
   const [notify, setNotify] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState<"cancel" | "delete" | null>(null);
@@ -34,17 +37,34 @@ export default function DetailsPage() {
 
   const submit = (ev: FormEvent) => {
     ev.preventDefault();
+    if (converting && (access !== "staff" || !confirmed || e.is_over || e.status !== "published" || f.starts !== was.starts || f.slug !== was.slug)) return setError("Staff must confirm an ongoing conversion. Keep the original start and link.");
     if (f.ends && f.ends <= f.starts) return setError("It has to end after it starts.");
     if (f.kind === "challenge" && (!f.submission_deadline || (f.launch_locked && (f.submission_deadline <= f.starts || !f.launch_prompt.trim())) || !f.challenge_brief.trim() || (f.submission_mode === "external" && !f.submission_link.startsWith("https://")))) return setError("Add a brief and deadline. Launch-locked challenges need a secret prompt and deadline after launch. External submissions need an https link.");
     setError(null);
     act.mutate({
-      run: () => hostedAdminApi.update(e.id, { title: f.title, description: f.description, kind: f.kind, challenge_brief: f.challenge_brief.trim() || null, challenge_rules: f.challenge_rules.trim() || null, judging_criteria: f.judging_criteria.trim() || null, prizes: f.prizes.trim() || null, submission_guide: f.submission_guide.trim() || null, launch_prompt: f.launch_prompt.trim() || null, launch_locked: f.launch_locked, require_repo: f.require_repo, require_demo: f.require_demo, allow_resubmission: f.allow_resubmission, max_team_size: Number(f.max_team_size), submission_mode: f.submission_mode, submission_link: f.submission_link.trim() || null, submission_deadline: f.submission_deadline ? fromLocalInput(f.submission_deadline, e.timezone) : null, location: f.location.trim() || null, capacity: f.capacity ? Number(f.capacity) : null, audience: f.audience, slug: f.slug, starts_at: fromLocalInput(f.starts, e.timezone), ends_at: f.ends ? fromLocalInput(f.ends, e.timezone) : null, hide_location: f.hide_location, listed: f.listed, registration_open: f.registration_open, approval_required: f.approval_required, waitlist_all: f.waitlist_all, waitlist_enabled: f.waitlist_enabled, show_guests: f.show_guests, auto_reminders: f.auto_reminders, feedback_email: f.feedback_email, sign_reminder_days: Number(f.sign_reminder_days), ...(tell && { notify }) }),
+      run: () => hostedAdminApi.update(e.id, { title: f.title, description: f.description, kind: f.kind, challenge_brief: f.challenge_brief.trim() || null, challenge_rules: f.challenge_rules.trim() || null, judging_criteria: f.judging_criteria.trim() || null, prizes: f.prizes.trim() || null, submission_guide: f.submission_guide.trim() || null, launch_prompt: f.launch_prompt.trim() || null, launch_locked: f.launch_locked, require_repo: f.require_repo, require_demo: f.require_demo, allow_resubmission: f.allow_resubmission, max_team_size: Number(f.max_team_size), submission_mode: f.submission_mode, submission_link: f.submission_link.trim() || null, submission_deadline: f.submission_deadline ? fromLocalInput(f.submission_deadline, e.timezone) : null, location: f.location.trim() || null, capacity: f.capacity ? Number(f.capacity) : null, audience: f.audience, slug: f.slug, starts_at: f.starts === was.starts ? e.starts_at : fromLocalInput(f.starts, e.timezone), ...(converting && confirmed && { confirm_live_conversion: true }), ends_at: f.ends ? fromLocalInput(f.ends, e.timezone) : null, hide_location: f.hide_location, listed: f.listed, registration_open: f.registration_open, approval_required: f.approval_required, waitlist_all: f.waitlist_all, waitlist_enabled: f.waitlist_enabled, show_guests: f.show_guests, auto_reminders: f.auto_reminders, feedback_email: f.feedback_email, sign_reminder_days: Number(f.sign_reminder_days), ...(tell && { notify }) }),
       done: tell && notify ? "Saved. We're telling the guests." : "Saved.",
     });
   };
 
   return (
     <form onSubmit={submit} className="space-y-14">
+      <section className="space-y-3 border-y border-line py-5">
+        <h2 className="text-xl font-semibold">Before you save</h2>
+        <p>{f.audience === "teenovators" ? "Teenovators only" : "Global"} · {f.registration_open ? (f.waitlist_all ? "Waitlist first" : f.approval_required ? "Manual review" : "Automatic acceptance while seats last") : "Registration closed"} · {counts.approved} confirmed</p>
+        {f.capacity && Number(f.capacity) < counts.approved && <p role="alert">Capacity is below current attendance. Review your guest list.</p>}
+        {f.kind === "challenge" && <p>{f.submission_mode === "internal" ? "Ticket submissions" : "External form"} · {f.submission_deadline.replace("T"," ") || "Deadline missing"} ({e.timezone}) · {f.allow_resubmission ? "Editable until closing" : "One attempt"}</p>}
+        {converting && (access === "staff" && !e.is_over && e.status === "published" ?
+          <Check checked={confirmed} onChange={setConfirmed}>Convert this live event and keep its tickets. Keep the start and link unchanged. Check the submission rules before saving.</Check> :
+          <p role="alert">Only staff can convert an ongoing published event.</p>)}
+        <button type="button" className="underline" aria-expanded={preview} onClick={()=>setPreview(!preview)}>Preview public copy</button>
+        {preview && <article className="space-y-4 break-words bg-white p-6">
+          <h3 className="text-2xl font-semibold">{f.title}</h3>
+          <p className="whitespace-pre-line">{f.description}</p>
+          {!f.hide_location && <p>{f.location}</p>}
+          {f.kind === "challenge" && [["Brief",f.challenge_brief],["Rules",f.challenge_rules],["Judging",f.judging_criteria],["Prizes",f.prizes],["Submission",f.submission_guide]].map(([label,value])=>value && <div key={label}><strong>{label}</strong><p className="whitespace-pre-line">{value}</p></div>)}
+        </article>}
+      </section>
       {f.kind === "challenge" && <div className="border-l-4 border-rose bg-white p-5 text-sm leading-relaxed"><strong className="text-lg">Challenge setup · {e.status === "published" ? "Published" : "Draft"}</strong><p className="mt-2">Set the brief, submission deadline, where entries go, and whether the personal prompt unlocks at launch below. Save changes at the bottom. {e.status === "draft" ? "Then use Publish at the top of this page." : "Updates to this live challenge take effect after saving."}</p><p className="mt-2 text-muted">Launch lock controls access to the prompt, code, and submissions. Organizers still need to review proof that the work began after launch.</p></div>}
       <div className="grid grid-cols-1 gap-10">
         <div><CoverPicker current={e.cover_url} onPick={(file) => act.mutate({ run: () => hostedAdminApi.cover(e.id, file), done: "Cover updated." })} />{!e.cover_url && <p className="mt-3 text-sm text-rose">Needed before you can publish.</p>}</div>
@@ -71,7 +91,7 @@ export default function DetailsPage() {
         <LineField label="Maximum team size (including applicant)" type="number" min={1} max={20} required value={f.max_team_size} onChange={set("max_team_size")} />
         {f.submission_mode === "internal" && <>{toggle("require_repo", "Require a source repository")}{toggle("require_demo", "Require a live demo or video")}{toggle("allow_resubmission", "Allow edits until the deadline", "Off makes each submission final.")}</>}
         {f.launch_locked && <><LineArea label="Secret launch prompt" rows={3} maxLength={4000} required value={f.launch_prompt} onChange={set("launch_prompt")} /><p className="text-sm text-muted">Hidden until launch. Give entrants an element they must incorporate and show in their proof.</p></>}
-        <LineField label="Submission deadline" hint="Lagos time; submissions close at this exact time" type="datetime-local" required value={f.submission_deadline} onChange={set("submission_deadline")} />
+        <LineField label="Submission deadline" hint={e.timezone + " · Submissions close at this exact time"} type="datetime-local" required value={f.submission_deadline} onChange={set("submission_deadline")} />
         <LineSelect label="Where to submit" value={f.submission_mode} onChange={(value) => setF((s) => ({ ...s, submission_mode: value as Form["submission_mode"] }))} options={[{ value: "internal", label: "On this site (from participant ticket)" }, { value: "external", label: "External form or platform" }]} />
         {f.submission_mode === "external" && <LineField label="Submission link" type="url" required maxLength={2000} value={f.submission_link} onChange={set("submission_link")} hint="Use an https form that collects each participant's launch code." />}
       </Section></section>}
