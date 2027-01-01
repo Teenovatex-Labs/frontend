@@ -2,10 +2,10 @@
 
 import PanelReview from "@/components/hosted/admin/PanelReview";
 import { agenda, criteria, score } from "@/lib/hostReview";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useParams } from "next/navigation";
-import { hostedAdminApi } from "@/lib/services";
+import { programApi, hostedAdminApi } from "@/lib/services";
 import { useEvent } from "@/components/hosted/admin/shared";
 
 export default function SubmissionsPage() {
@@ -13,6 +13,8 @@ export default function SubmissionsPage() {
   const { event } = useEvent();
   const [filter, setFilter] = useState<"all" | "teenovators" | "global">("all");
   const q = useQuery({ queryKey: ["hosted-events", "submissions", id], queryFn: () => hostedAdminApi.submissions(id) });
+  const panel=useQuery({queryKey:["host-program",id],queryFn:()=>programApi.host(id)});
+  const decision=useMutation({mutationFn:(data:object)=>programApi.host(id,data),onSuccess:async()=>{await panel.refetch();}});
   const [blind, setBlind] = useState(false);
   const [ratings, setRatings] = useState<Record<string,number[]>>({});
   const [start, setStart] = useState("10:00");
@@ -72,6 +74,23 @@ export default function SubmissionsPage() {
           setRatings(old=>({...old,[key(s)]:criteria.map((_,j)=>i===j?value:old[key(s)]?.[j]??0)}));
         }}>{[0,1,2,3,4,5].map(v=><option key={v} value={v}>{v || "—"}</option>)}</select></label>)}
       </fieldset>
+      {(()=>{
+        const review=panel.data?.entries.find(r=>r.id===s.id && r.version===s.updated_at);
+        if(!review) return <button type="button" className="underline" onClick={()=>{void q.refetch();void panel.refetch();}}>Refresh review status</button>;
+        if(review.mine) return <div className="border-l-4 border-rose pl-3 text-sm">
+          <p>Your decision is {review.mine} for this version. {review.ratings.length} scores · {review.recusals} recusals.</p>
+          {review.ratings.length>0 && <p>Mean total · {(review.ratings.reduce((a,v)=>a+(score(v)??0),0)/review.ratings.length).toFixed(2)}/15</p>}
+          <button className="underline" onClick={()=>void panel.refetch()}>Refresh panel</button>
+        </div>;
+        const decide=(recuse:boolean)=>{
+          if(window.confirm((recuse?"Recuse yourself":"Lock "+total(s)+"/15")+" for this version? This decision is final.")) decision.mutate({action:"vote",id:s.id,version:s.updated_at,ratings:recuse?null:ratings[key(s)]});
+        };
+        return <div className="flex flex-wrap items-center gap-4">
+          <button disabled={decision.isPending||total(s)===null} className="btn btn-sm disabled:opacity-40" onClick={()=>decide(false)}>Lock score</button>
+          <button className="underline" disabled={decision.isPending} onClick={()=>decide(true)}>Recuse for conflict</button>
+          {decision.isError && <p role="alert">{decision.error.message}</p>}
+        </div>;
+      })()}
     </article>)}</div>
   </section>;
 }

@@ -19,7 +19,8 @@ const TZ = "Africa/Lagos";
 export default function EventsAdmin() {
   const [creating, setCreating] = useState(false);
   const q = useQuery({ queryKey: keys.hosted("manage"), queryFn: hostedAdminApi.list });
-  const events = q.data?.events ?? [];
+  const [search,setSearch] = useState("");
+  const events = (q.data?.events ?? []).filter(e=>[e.title,e.slug,e.kind,e.status].join(" ").toLowerCase().includes(search.toLowerCase().trim()));
   const next = events.filter((e) => !e.is_over && e.status !== "cancelled" && e.kind === "event").reverse();
   const challenges = events.filter((e) => !e.is_over && e.status !== "cancelled" && e.kind === "challenge").reverse();
   const done = events.filter((e) => e.is_over || e.status === "cancelled");
@@ -29,9 +30,10 @@ export default function EventsAdmin() {
         <h1 className="text-[44px] md:text-[64px]">Events &amp; challenges</h1>
         {q.data?.can_create && <div className="flex items-center gap-5"><Link href="/admin/events/people" className="text-sm underline underline-offset-4 hover:text-rose">People</Link><button className="btn btn-sm" onClick={() => setCreating(true)}>Create</button></div>}
       </div>
+      <input type="search" aria-label="Search events and challenges" className="mt-6 w-full border-b py-3" placeholder="Find an event or challenge by title, link or status" value={search} onChange={x=>setSearch(x.target.value)}/>
       <div className="mt-10">
         {q.isPending ? <Skeleton className="h-40 w-full" /> : q.isError ? <Empty>The events didn&rsquo;t load. <button className="underline" onClick={() => void q.refetch()}>Try again</button></Empty>
-          : !events.length ? <Empty>{q.data.can_create ? "Nothing here yet. Create the first one." : "You haven't been added to an event."}</Empty> : <><h2 className="mb-4 font-serif text-2xl italic">Events</h2><List events={next} /></>}
+          : !events.length && search ? <Empty>No matching programmes.</Empty> : !events.length ? <Empty>{q.data.can_create ? "Nothing here yet. Create the first one." : "You haven't been added to an event."}</Empty> : <><h2 className="mb-4 font-serif text-2xl italic">Events</h2><List events={next} /></>}
       </div>
       {!!challenges.length && <section className="mt-12"><h2 className="font-serif text-2xl italic">Challenges</h2><div className="mt-4"><List events={challenges} /></div></section>}
       {done.length > 0 && <section className="mt-16"><h2 className="font-serif text-2xl font-medium italic tracking-[-0.02em]">Finished</h2><div className="mt-4"><List events={done} /></div></section>}

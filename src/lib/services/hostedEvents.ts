@@ -136,3 +136,16 @@ export const hostedAdminApi = {
   signLink: (id: string, signatureId: string) => send<{ token: string }>(at(id, `/signatures/${signatureId}/link`), "POST"),
   voidSignature: (id: string, signatureId: string) => send(at(id, `/signatures/${signatureId}/void`), "POST"),
 };
+
+export type SessionSlot = {id:string; title:string; starts_at:string; ends_at:string; capacity:number; kind:string};
+export type Journal = {attempt:string; turning_point:string; fallback:string; help:string; reply:string; updated_at:string};
+export type HostProgram = {
+  slots:(SessionSlot & {bookings:{guest:{full_name:string}}[]})[];
+  journals:(Journal & {guest_id:string;guest:{full_name:string};assigned:boolean})[];
+  entries:{id:string;version:string;mine:"locked"|"recused"|null;ratings:number[][];recusals:number}[];
+};
+export type TicketProgram = {slots:(SessionSlot & {remaining:number; joined:boolean})[];journal:Journal|null};
+export const programApi = {
+  host:(id:string,data?:object)=>data?send<HostProgram>(at(id,"/program"),"POST",data):request<HostProgram>(at(id,"/program"),{},authed),
+  ticket:(token:string,data?:object)=>request<TicketProgram>(`/hosted-events/ticket/${token}/program`,data?{method:"POST",body:json(data)}:{},{activity:false})
+};
