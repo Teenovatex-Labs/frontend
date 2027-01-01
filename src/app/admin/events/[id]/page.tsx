@@ -26,6 +26,9 @@ export default function GuestsPage() {
   const [filter, setFilter] = useState<Filter>("all");
   const [find, setFind] = useState("");
   const [slice, setSlice] = useState<GuestSlice>("all");
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("review") === "membership") setSlice("review");
+  }, []);
   const [selected, setSelected] = useState<string[]>([]);
   const [bulk, setBulk] = useState<"approved" | "waitlisted" | "declined" | null>(null);
   const [adding, setAdding] = useState(false);
@@ -67,6 +70,10 @@ export default function GuestsPage() {
       <div className="mb-6 border-l-4 border-rose bg-white p-4 text-sm"><strong>Decide who gets a place.</strong> New registrations currently {e.waitlist_all ? "join the waitlist" : e.approval_required ? "wait for your approval" : "get a place if seats are free"}. Select people below for a bulk decision, or use the actions on each row. <a href={`/admin/events/${e.id}/details`} className="font-semibold underline underline-offset-4">Change the registration default</a>. Each status change queues its own email.</div>
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
         <Words label="Show" value={filter} onChange={setFilter} options={filters} />
+          {slice === "review" && <div className="my-3 border-l-4 border-rose pl-3 text-sm">
+            Check the registered email against a verified active or onboarding account. A missing match can mean a different address. Confirm privately before changing a registration.
+            <button type="button" className="ml-3 underline" disabled={q.isFetching} onClick={()=>void q.refetch()}>{q.isFetching ? "Checking…" : "Recheck membership"}</button>
+          </div>}
         <div className="flex flex-wrap items-center gap-5"><label className="text-sm">View
           <select className="ml-2 border-b border-ink bg-transparent py-2" value={slice} onChange={x=>{setSlice(x.target.value as GuestSlice); setSelected([]);setFilter("all");setFind("");}}>
             {(["all","members","review","arrived","expected"] as const).map((key,i)=>

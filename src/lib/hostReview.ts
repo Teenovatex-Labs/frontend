@@ -62,3 +62,49 @@ export function guestStats(guests: (Guest & {created_at?:string; feedback_rating
   return {days:[...days].sort(([a],[b])=>a.localeCompare(b)), approved, arrived, ratings,
     average:ratings ? (sum/ratings).toFixed(1):"—", attendance:approved ? Math.round(100*arrived/approved)+"%":"—"};
 }
+
+export function membershipSummary(guests: Guest[]) {
+  const review = guests.filter(g => matchesGuest(g, "review"));
+  return ["approved", "pending", "invited", "waitlisted"].map(status => ({
+    status, count: review.filter(g => g.status === status).length
+  })).filter(row => row.count);
+}
+
+export function rehearsal(f: { audience:string; kind:string; hide_location:boolean; submission_deadline:string; starts:string; launch_locked:boolean; submission_mode:string }, at:string) {
+  const approved = f.kind !== "challenge" ? "Ticket available"
+    : !f.submission_deadline ? "Missing deadline"
+    : at >= f.submission_deadline ? "Entries closed"
+    : f.launch_locked && at < f.starts ? "Waiting for launch"
+    : (f.launch_locked ? "Unlock prompt → " : "") + (f.submission_mode === "external" ? "External form" : "Ticket submission");
+  return [
+    ["Approved member", approved],
+    ["Pending or waitlisted", f.hide_location ? "No ticket or private location" : "No ticket yet"],
+    ["Approved with unsigned forms", approved + " · Check required forms at the door"],
+    ["Nonmember applying", f.audience === "teenovators" ? "Membership required" : "Passes membership check"]
+  ];
+}
+
+export function draftFields(f: Entry) {
+  return {title:f.title, description:f.description, project_url:f.project_url, repo_url:f.repo_url, demo_url:f.demo_url};
+}
+export type Snapshot = {at:number; fields:ReturnType<typeof draftFields>};
+export function readHistory(raw:string|null): Snapshot[] {
+  try {
+    const items = JSON.parse(raw || "[]");
+    if (!Array.isArray(items)) return [];
+    return items.slice(0,3).filter(item => Number.isFinite(item?.at) && item.fields &&
+      Object.values(draftFields(item.fields)).every(v => typeof v === "string"))
+      .map(item => ({at:item.at, fields:draftFields(item.fields)}));
+  } catch { return []; }
+}
+
+export function reminder(slug:string, milestone:"launch"|"deadline", iso:string) {
+  const stamp = (d:Date) => d.toISOString().replace(/[-:]|\.\d{3}/g,"");
+  const time = stamp(new Date(iso));
+  return ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//TeenovateX//Challenges//EN","BEGIN:VEVENT",
+    "UID:"+encodeURIComponent(slug)+"-"+milestone+"@events.teenovatex.org",
+    "DTSTAMP:"+stamp(new Date()),"DTSTART:"+time,
+    "SUMMARY:Challenge "+milestone+" - "+slug.replace(/[^a-zA-Z0-9_-]/g," ").slice(0,42),
+    "BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Challenge "+milestone+" in one hour","TRIGGER:-PT1H",
+    "END:VALARM","END:VEVENT","END:VCALENDAR",""].join("\r\n");
+}

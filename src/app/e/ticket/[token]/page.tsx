@@ -75,7 +75,8 @@ export default function TicketPage() {
       </article>
 
       <div className="mx-auto mt-12 max-w-[860px]">
-        {e.kind === "challenge" && q.data.challenge && <ChallengeEntry token={token} ticket={q.data} refresh={() => { void q.refetch(); }} />}
+        {e.kind === "challenge" && e.status === "published" && !q.data.challenge && e.audience === "teenovators" && <p className="my-5 border-l-4 border-rose pl-4">Your registration is saved. To access the workspace, check that your ticket email matches your verified Teenovator account. Contact the organisers privately if you used a different email.</p>}
+        {e.kind === "challenge" && q.data.challenge && <ChallengeEntry key={token} token={token} ticket={q.data} refresh={() => { void q.refetch(); }} />}
         {documents.length > 0 && !e.is_over && (
           <section>
             <h2 className="text-[26px]">{waiting.length ? <>Before you come, <span className="font-serif font-medium italic text-rose">{waiting.length === 1 ? "one thing to sign." : `${waiting.length} things to sign.`}</span></> : <>Paperwork: <span className="font-serif font-medium italic text-rose">all done.</span></>}</h2>

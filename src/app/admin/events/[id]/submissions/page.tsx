@@ -1,5 +1,6 @@
 "use client";
 
+import PanelReview from "@/components/hosted/admin/PanelReview";
 import { agenda, criteria, score } from "@/lib/hostReview";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -32,6 +33,7 @@ export default function SubmissionsPage() {
     {entries.length > 0 && <div className="my-6 space-y-4 border-y border-line py-5">
       <label><input type="checkbox" checked={blind} onChange={x=>{setBlind(x.target.checked);setFilter("all");}} /> Hide names, membership and team details</label>
       {blind && <p className="text-sm">Project text and links may still identify the creators.</p>}
+      <PanelReview key={id} entries={sorted} />
       <details>
         <summary className="cursor-pointer font-semibold">Plan demos · {sorted.length} entries</summary>
         <p className="my-2 text-sm">Private run sheet in {event.timezone}. Changing these times does not notify guests.</p>
