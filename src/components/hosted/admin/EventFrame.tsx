@@ -33,7 +33,7 @@ export default function EventFrame({ id, children }: { id: string; children: Rea
   if (q.isError) return <><Empty>We couldn&rsquo;t open that event.</Empty><Link href="/admin/events" className={text}>All events</Link></>;
   const { event: e, access } = q.data;
   const root = `/admin/events/${id}`;
-  const tabs = access === "checkin" ? [["Door", "/door"]] : [["Guests", ""], ...(e.kind === "challenge" ? [["Challenge setup", "/details"], ["Submissions", "/submissions"]] : []), ["Questions", "/questions"], ["Door", "/door"], ["Documents", "/documents"], ["Emails", "/emails"], ["Team", "/team"], ...(e.kind === "event" ? [["Details", "/details"]] : [])];
+  const tabs = access === "checkin" ? [["Door", "/door"]] : [["Guests", ""], ["Schedule", "/program"], ...(e.kind === "challenge" ? [["Challenge setup", "/details"], ["Submissions", "/submissions"]] : []), ["Questions", "/questions"], ["Door", "/door"], ["Documents", "/documents"], ["Emails", "/emails"], ["Team", "/team"], ...(e.kind === "event" ? [["Details", "/details"]] : [])];
   const [a, b] = headline(q.data);
   const link = async () => { const url = `${eventSiteOrigin()}/${e.slug}`; try { await navigator.clipboard.writeText(url); toast.success("Event link copied."); } catch { window.prompt("Copy the event link", url); } };
 

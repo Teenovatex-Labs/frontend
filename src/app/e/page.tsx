@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { eventSiteApi, type PublicEvent } from "@/lib/services";
+import { hostedFileUrl, eventSiteApi, type PublicEvent } from "@/lib/services";
 import { keys } from "@/lib/labs";
 import { dayNumber, monthName, span, weekday } from "@/lib/eventTime";
 import { useEventBase } from "@/lib/eventSite";
@@ -22,6 +22,7 @@ export default function EventsHome() {
         <h1 className="text-[clamp(52px,9vw,120px)] leading-[.95]">Come<br /><span className="highlight font-serif font-medium italic">hang out.</span></h1>
         <p className="max-w-[360px] text-muted md:pb-3">Lab nights, workshops and challenges from TeenovateX Labs.</p>
       </div>
+      <details className="mt-6 text-sm"><summary className="cursor-pointer font-semibold">Follow the public calendar</summary><p className="my-2">Copy a feed URL into your calendar app to follow upcoming public dates. Members-only and unlisted dates stay private.</p><div className="space-y-3">{["all","event","challenge"].map(kind=>{const url=hostedFileUrl("calendar/public.ics?kind="+kind);return <div key={kind} className="flex flex-wrap gap-3"><a href={url} className="underline">{kind==="all"?"All dates":kind==="event"?"Events":"Challenges"} (.ics)</a><input aria-label={kind+" feed URL"} className="w-full max-w-md border-b" readOnly onFocus={x=>x.target.select()} value={url}/></div>})}</div></details>
       <div className="mt-[clamp(40px,8vh,88px)] border-t border-ink">
         {q.isPending && <Skeleton className="mt-8 h-72 w-full" />}
         {q.isError && <p className="pt-6 font-serif text-2xl italic">The calendar didn&rsquo;t load. <button className="underline underline-offset-4" onClick={() => void q.refetch()}>Try again</button></p>}
