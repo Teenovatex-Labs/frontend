@@ -57,3 +57,7 @@ test("enabling tutors routes the whole host to /tutor", () => {
     tutor.enabled = false;
   }
 });
+
+test("the landing host serves the live quizzes itself", () => {
+  for (const p of ["/games", "/games/iwaya", "/games/iwaya/host", "/games/iwaya/board"]) assert.deepEqual(resolveHost("www.teenovatex.org", p), { type: "next" });
+});

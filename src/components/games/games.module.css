@@ -1,0 +1,30 @@
+.slide {
+  animation: slide 0.26s ease-out;
+}
+.pop {
+  animation: pop 0.24s ease-out;
+}
+.timer {
+  transform-origin: left;
+  transition: transform 1s linear;
+}
+@keyframes slide {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+@keyframes pop {
+  50% {
+    transform: scale(1.03);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide,
+  .pop {
+    animation: none;
+  }
+  .timer {
+    transition: none;
+  }
+}
