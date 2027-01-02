@@ -14,7 +14,14 @@ export interface GameResult {
   nickname: string; score: number; strength: { name: string; line: string }; note: string | null; promise: string | null;
   board: { top: GameTop[]; place: number | null; of: number; claim_code: string | null } | null;
 }
-export interface GameBoard { status: GameStatus; joined: number; finished: number; top: GameTop[] | null }
+export interface GameLeader extends GameTop { key: string; answered: number; finished: boolean; thinking: boolean }
+export interface GameBoard {
+  status: GameStatus; joined: number; finished: number; total: number;
+  /** Phones choosing a nickname, and players looking at a question, right now. */
+  typing: number; thinking: number; answers: number;
+  newest: { key: string; nickname: string }[];
+  leaders: GameLeader[]; top: GameTop[] | null; rest: GameTop[];
+}
 export interface GameHost {
   status: GameStatus; joined: number; finished: number;
   winners: (GameTop & { claim_code: string | null })[] | null;
@@ -49,6 +56,7 @@ export const isTemporary = (e: unknown) => e instanceof ApiError && (e.status ==
 export const gamesApi = {
   me: (event: string) => call<GameMe>(event, "me"),
   join: (event: string, nickname: string) => call<{ nickname: string }>(event, "join", { nickname }),
+  typing: (event: string, id: string) => call<{ ok: true }>(event, "typing", { id }),
   next: (event: string) => call<GameQuestion | { done: true }>(event, "next", {}),
   answer: (event: string, question: string, option: number | null) =>
     call<{ feedback: string; next_picture: string | null }>(event, "answer", { question, option }),

@@ -106,6 +106,16 @@ function Welcome({ game, open, onJoined }: { game: GameEvent; open: boolean; onJ
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // Tells the big screen that someone is typing. Only a random id is sent, never the name.
+  const phone = useRef("");
+  const told = useRef(0);
+  const change = (value: string) => {
+    setName(value);
+    if (!value || Date.now() - told.current < 2500) return;
+    told.current = Date.now();
+    phone.current ||= Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => b.toString(16).padStart(2, "0")).join("");
+    void gamesApi.typing(game.slug, phone.current).catch(() => {});
+  };
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;
@@ -127,7 +137,7 @@ function Welcome({ game, open, onJoined }: { game: GameEvent; open: boolean; onJ
         <form onSubmit={submit} className="mt-10" noValidate>
           <label htmlFor="nickname" className="block text-[15px] font-semibold">Your nickname</label>
           <input
-            id="nickname" value={name} onChange={(e) => setName(e.target.value)} maxLength={16} autoComplete="off" autoCapitalize="words" spellCheck={false}
+            id="nickname" value={name} onChange={(e) => change(e.target.value)} maxLength={16} autoComplete="off" autoCapitalize="words" spellCheck={false}
             aria-invalid={!!error} aria-describedby="nickname-help"
             className="mt-2 h-14 w-full border-b-2 border-ink bg-transparent text-[22px] font-medium outline-none focus:border-rose"
           />
