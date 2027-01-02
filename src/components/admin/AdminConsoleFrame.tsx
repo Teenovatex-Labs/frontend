@@ -8,7 +8,7 @@ const groups = [
   { label: "Workspace", links: ["Overview", "Applications", "Reports", "Images", "Analytics"] },
   { label: "Programmes", links: ["Events", "Learn", "Challenges", "Pairing"] },
   { label: "People & content", links: ["Members", "Membership", "Announcements", "Points", "Badges"] },
-  { label: "System", links: ["Audit log"] },
+  { label: "System", links: ["Audit log", "Settings"] },
 ];
 
 export default function AdminConsoleFrame({ nav, pathname, badges, username, role, onSignOut, pageAllowed, children }: {

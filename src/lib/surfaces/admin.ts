@@ -26,5 +26,6 @@ export const adminSurface: Surface = {
     { href: "/admin/challenges", label: "Challenges", permission: "challenges.manage" },
     { href: "/admin/pairing", label: "Pairing", permission: "pairing.manage" },
     { href: "/admin/audit", label: "Audit log", permission: "audit.read" },
+    { href: "/admin/settings", label: "Settings", permission: "settings.manage" },
   ],
 };
