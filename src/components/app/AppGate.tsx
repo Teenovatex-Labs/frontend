@@ -14,9 +14,13 @@ import { usersApi } from "@/lib/api";
 import { browserTimezone } from "@/lib/age";
 import { registerServiceWorker } from "@/lib/push";
 import { captureInstallEvent } from "@/lib/installPrompt";
+import { canUseSite } from "@/lib/home";
+import { WrongPlace } from "@/components/surface/SurfaceGate";
 
 export default function AppGate({ children }: { children: ReactNode }) {
-  const { user, loading } = useAuth();
+  const { user, loading, logout } = useAuth();
+  // Members, mentors and staff use the member app; tutors and partners (adults) have their own sites.
+  const belongsHere = !!user && canUseSite(user.role, "app");
   const router = useRouter();
   const pathname = usePathname();
 
@@ -25,8 +29,8 @@ export default function AppGate({ children }: { children: ReactNode }) {
   }, [loading, user, router]);
 
   useEffect(() => {
-    if (!loading && user?.membership_status === "onboarding" && pathname !== "/welcome") router.replace("/welcome");
-  }, [loading, user, pathname, router]);
+    if (!loading && belongsHere && user?.membership_status === "onboarding" && pathname !== "/welcome") router.replace("/welcome");
+  }, [loading, user, belongsHere, pathname, router]);
 
   // The service worker makes the installed app open offline and lets notifications show up.
   useEffect(() => {
@@ -45,6 +49,7 @@ export default function AppGate({ children }: { children: ReactNode }) {
     return <SigningIn label="Loading your space" />;
   }
 
+  if (!belongsHere) return <WrongPlace eyebrow="Member app" audience="members" username={user.username} role={user.role} onSignOut={() => void logout()} />;
   if (!user.age_confirmed || !user.username_set) return <SetupGate />;
   if (user.membership_status === "onboarding" && pathname !== "/welcome") return <SigningIn label="Taking you to your first week" />;
 
