@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { can } from "@/lib/roles";
+import { canUseSite, homeFor, homeSiteName, memberAppHome } from "@/lib/home";
+import type { SurfaceId } from "@/lib/hosts";
 import { isActive, permissionForPath, visibleNav, type Surface } from "@/lib/surfaces/types";
 import SigningIn from "@/components/auth/SigningIn";
 import AdminConsoleFrame from "@/components/admin/AdminConsoleFrame";
@@ -40,16 +42,9 @@ export default function SurfaceGate({ surface, signIn, badges = {}, quiet = fals
   const allowed = (p: Parameters<typeof can>[1]) => can(user, p);
   const signOut = () => void logout();
 
-  if (!allowed(surface.access)) {
-    return (
-      <NoAccess eyebrow={surface.label} title={<>This area is for <span className="font-serif font-normal italic">{surface.audience}.</span></>}>
-        <p className="max-w-[440px] text-muted">You&rsquo;re signed in as @{user.username}, which doesn&rsquo;t have access here.</p>
-        <div className="flex gap-3">
-          <a href="https://app.teenovatex.org/home" className="btn">Go to the app</a>
-          <button className="btn-secondary" onClick={signOut}>Sign out</button>
-        </div>
-      </NoAccess>
-    );
+  // Signed in on the wrong site: say where this account belongs instead of showing a broken console.
+  if (!allowed(surface.access) || !canUseSite(user.role, surface.id as SurfaceId)) {
+    return <WrongPlace eyebrow={surface.label} audience={surface.audience} username={user.username} role={user.role} onSignOut={signOut} />;
   }
 
   const nav = visibleNav(surface.nav, allowed);
@@ -69,7 +64,7 @@ export default function SurfaceGate({ surface, signIn, badges = {}, quiet = fals
             <summary className="flex min-h-11 cursor-pointer list-none items-center font-medium underline-offset-4 hover:underline [&::-webkit-details-marker]:hidden">Menu</summary>
             <nav aria-label={`${surface.label} sections`} className="absolute right-0 top-full z-50 grid w-[min(340px,calc(100vw-40px))] grid-cols-2 gap-x-6 border border-ink bg-white p-5">
               {nav.map((n) => <Link key={n.href} href={n.href} aria-current={isActive(n, pathname, surface.home) ? "page" : undefined} className="py-2 hover:text-rose aria-[current=page]:font-semibold">{n.label}</Link>)}
-              <Link href="/home" className="mt-2 border-t border-line pt-3 hover:text-rose">App</Link>
+              <a href={memberAppHome()} className="mt-2 border-t border-line pt-3 hover:text-rose">App</a>
               <button onClick={signOut} className="mt-2 border-t border-line pt-3 text-left hover:text-rose">Sign out</button>
             </nav>
           </details>
@@ -98,7 +93,7 @@ export default function SurfaceGate({ surface, signIn, badges = {}, quiet = fals
           </nav>
           <div className="ml-auto flex items-center gap-4 text-sm">
             <span className="text-muted">@{user.username} · {user.role}</span>
-            <Link href="/home" className="underline underline-offset-4 hover:text-rose">App</Link>
+            <a href={memberAppHome()} className="underline underline-offset-4 hover:text-rose">App</a>
             <button onClick={signOut} className="underline underline-offset-4 hover:text-rose">Sign out</button>
           </div>
         </div>
@@ -119,6 +114,41 @@ export default function SurfaceGate({ surface, signIn, badges = {}, quiet = fals
         )}
       </main>
     </div>
+  );
+}
+
+/**
+ * Shown to someone signed in on a site that isn't theirs (a member on the admin console, a tutor on the
+ * member app). It points to their own site from homeFor(), or says their space isn't ready when that site
+ * doesn't exist yet. Each site keeps its own sign-in, so going there means signing in again.
+ */
+export function WrongPlace({ eyebrow, audience, username, role, onSignOut }: { eyebrow: string; audience: string; username: string; role: string; onSignOut: () => void }) {
+  const target = homeFor(role);
+  const site = homeSiteName(role);
+  if (!target || !site) {
+    return (
+      <NoAccess eyebrow={eyebrow} title={<>Your space <span className="font-serif font-normal italic">isn&rsquo;t ready yet.</span></>}>
+        <p className="max-w-[460px] text-muted">
+          You&rsquo;re signed in as @{username}, a {role} account. The {role} space is still being built, so there&rsquo;s nothing to open here yet. The team will let you know when it&rsquo;s ready.
+        </p>
+        <div>
+          <button className="btn-secondary" onClick={onSignOut}>Sign out</button>
+        </div>
+      </NoAccess>
+    );
+  }
+  const otherSite = /^https?:\/\//.test(target);
+  return (
+    <NoAccess eyebrow={eyebrow} title={<>This area is for <span className="font-serif font-normal italic">{audience}.</span></>}>
+      <p className="max-w-[460px] text-muted">
+        You&rsquo;re signed in as @{username}. Your account lives at <strong className="font-semibold text-ink">{site}</strong>
+        {otherSite ? <>, where you&rsquo;ll sign in again with the same email and password.</> : "."}
+      </p>
+      <div className="flex flex-wrap gap-3">
+        <a href={target} className="btn">Go to {site}</a>
+        <button className="btn-secondary" onClick={onSignOut}>Sign out</button>
+      </div>
+    </NoAccess>
   );
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { landingPath } from "@/lib/landing";
+import { postLoginPath } from "@/lib/home";
 import { siteUrl } from "@/lib/hosts";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -75,7 +75,8 @@ export default function SignupForm({ onSwitchToLogin }: { onSwitchToLogin: () =>
   const rocketIcon = useIconHover();
 
   useEffect(() => {
-    if (!loading && user) router.replace(landingPath());
+    // The one place a sign-up leads somewhere: as soon as the signed-in user (and so their role) is known.
+    if (!loading && user) router.replace(postLoginPath(user.role));
   }, [loading, user, router]);
 
   const goTo = (index: number, dir: "forward" | "back") => {
@@ -180,7 +181,6 @@ export default function SignupForm({ onSwitchToLogin }: { onSwitchToLogin: () =>
         description="We sent a 6-digit code to finish becoming a Teenovator to"
         onSubmit={async (code) => {
           await verifyEmail(email, code);
-          setTimeout(() => router.push(landingPath()), 700);
         }}
         onResend={() => resendVerification(email)}
         onBack={() => {
@@ -236,7 +236,6 @@ export default function SignupForm({ onSwitchToLogin }: { onSwitchToLogin: () =>
               setGoogleBusy(true);
               try {
                 await loginWithGoogle(credentialResponse.credential, invite);
-                router.push(landingPath());
               } catch (err) {
                 setGoogleBusy(false);
                 handleError(err, "Google sign-in failed");

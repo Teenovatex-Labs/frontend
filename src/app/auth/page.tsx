@@ -1,6 +1,6 @@
 "use client";
 
-import { landingPath } from "@/lib/landing";
+import { postLoginPath } from "@/lib/home";
 import { siteUrl } from "@/lib/hosts";
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
@@ -16,14 +16,14 @@ type Mode = "login" | "signup";
 // (/auth?mode=signup&verify_email=...&code=...) for anyone whose OTP didn't
 // land — verifies immediately on load instead of making them retype the code.
 function EmailLinkVerifier({ email, code }: { email: string; code: string }) {
-  const { verifyEmail } = useAuth();
+  const { verifyEmail, user } = useAuth();
   const router = useRouter();
-  const [state, setState] = useState<"verifying" | "error">("verifying");
+  const [state, setState] = useState<"verifying" | "verified" | "error">("verifying");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     verifyEmail(email, code)
-      .then(() => router.replace(landingPath()))
+      .then(() => setState("verified"))
       .catch((err) => {
         setState("error");
         setError(err instanceof Error ? err.message : "That link isn't valid anymore.");
@@ -31,13 +31,18 @@ function EmailLinkVerifier({ email, code }: { email: string; code: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Go on once the verified account (and so its role) is loaded.
+  useEffect(() => {
+    if (state === "verified" && user) router.replace(postLoginPath(user.role));
+  }, [state, user, router]);
+
   return (
     <>
       <Link href={siteUrl("/")} aria-label="TeenovateX home" className="mb-5 flex items-center">
         <img src="/assets/logo-long5.svg" alt="TeenovateX" className="h-7 w-auto" />
       </Link>
       <h1 className="text-[28px] leading-[1.1] tracking-[-0.03em] md:text-[30px]">
-        {state === "verifying" ? (
+        {state !== "error" ? (
           <>
             Confirming <span className="font-serif italic font-medium text-rose">it's you.</span>
           </>
@@ -48,7 +53,7 @@ function EmailLinkVerifier({ email, code }: { email: string; code: string }) {
         )}
       </h1>
       <p className="mt-3 text-sm text-muted">
-        {state === "verifying" ? "One sec…" : error}{" "}
+        {state !== "error" ? "One sec…" : error}{" "}
         {state === "error" && (
           <>
             Head back to{" "}
