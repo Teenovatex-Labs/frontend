@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { DONATE, donateUrl, formatMoney } from "@/lib/donate";
 import Link from "next/link";
 import Reveal from "./Reveal";
+import { brand } from "@/styles/tokens";
 
 const SEGMENTS = 8;
 const TIERS = [
@@ -40,7 +41,7 @@ function PowerCell({ lit, reduce }: { lit: number; reduce: boolean | null }) {
             y={y}
             initial={false}
             animate={{
-              fill: on ? (i > SEGMENTS - 3 ? "#f5e89e" : "#f3aac7") : "rgba(38,40,34,0.09)",
+              fill: on ? (i > SEGMENTS - 3 ? brand.yellow : brand.pink) : "rgba(38,40,34,0.09)",
               scale: on ? 1 : 0.94,
             }}
             transition={{ duration: reduce ? 0 : 0.3, delay: reduce ? 0 : on ? i * 0.03 : 0 }}

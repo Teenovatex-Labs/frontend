@@ -100,7 +100,7 @@ export default function ApplicationsDashboard() {
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-5">
-        <div><p className="eyebrow text-[#758172]">Admissions / People</p><h1 className="mt-3 text-[36px] tracking-[-0.055em] md:text-[52px]">Applications<span className="text-[#a3af66]">.</span></h1><p className="mt-3 text-sm text-muted">Review each story, make a decision, and manage who hears from us.</p></div>
+        <div><p className="eyebrow text-console-600">Admissions / People</p><h1 className="mt-3 text-[36px] tracking-[-0.055em] md:text-[52px]">Applications<span className="text-console-lime-deep">.</span></h1><p className="mt-3 text-sm text-muted">Review each story, make a decision, and manage who hears from us.</p></div>
         <div className="flex flex-wrap gap-2">
           {can(user, "applications.window") && <button onClick={() => setInviting(true)} className="btn text-sm">Add innovator</button>}
           <Link href="/admin/applications/history" className="btn-secondary text-sm">History</Link>
@@ -123,14 +123,14 @@ export default function ApplicationsDashboard() {
         </form>
       </Dialog>
 
-      <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4 [&>div]:shadow-none [&>div]:rounded-[14px] [&>div]:border-[#dfe3d9] [&>div]:p-5 [&>div]:md:p-6">
+      <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4 [&>div]:shadow-none [&>div]:rounded-[14px] [&>div]:border-console-150 [&>div]:p-5 [&>div]:md:p-6">
         <StatTile label="Unclaimed" value={stats.data?.unclaimed ?? 0} tone={stats.data?.unclaimed ? "pink" : "cream"} />
         <StatTile label="Submitted" value={counts.submitted ?? 0} tone="yellow" />
         <StatTile label="Under review" value={counts.under_review ?? 0} tone="white" />
         <StatTile label="Accepted" value={counts.accepted ?? 0} tone="white" />
       </div>
 
-      <section className="mt-8 rounded-[15px] border border-[#e4e7df] bg-white p-4 md:p-5" aria-label="Filter applications">
+      <section className="mt-8 rounded-[15px] border border-console-150 bg-white p-4 md:p-5" aria-label="Filter applications">
         <div className="mb-3 flex items-center justify-between"><h2 className="text-base tracking-[-0.02em]">Filter the queue</h2><span className="text-xs text-muted">{list.data?.items.length ?? "—"} on this page</span></div>
         <div className="flex flex-wrap gap-2">
         <select aria-label="Application window" value={windowId} onChange={(e) => { setWindowId(e.target.value); setSelected({}); setPage(1); }} className="rounded-md border border-ink bg-white px-3 py-2 text-sm">
@@ -141,13 +141,13 @@ export default function ApplicationsDashboard() {
           <button
             key={f.value}
             onClick={() => { setStatus(f.value); setPage(1); }}
-            className={`rounded-[7px] border border-[#dfe3d9] px-3 py-1.5 text-xs font-semibold transition-colors ${status === f.value ? "border-[#202720] bg-[#202720] text-white" : "hover:bg-[#edf0e6]"}`}
+            className={`rounded-[7px] border border-console-150 px-3 py-1.5 text-xs font-semibold transition-colors ${status === f.value ? "bg-console-950 text-white" : "hover:bg-console-100"}`}
           >
             {f.label}
           </button>
         ))}
         <span className="mx-1 h-6 w-px bg-line" />
-        <label className="flex items-center gap-2 rounded-[7px] border border-[#dfe3d9] px-3 py-1.5 text-xs font-semibold">
+        <label className="flex items-center gap-2 rounded-[7px] border border-console-150 px-3 py-1.5 text-xs font-semibold">
           <input type="checkbox" checked={includeTest} onChange={(e) => { setIncludeTest(e.target.checked); setPage(1); }} />
           Include test applications
         </label>
@@ -156,7 +156,7 @@ export default function ApplicationsDashboard() {
           <button
             key={c}
             onClick={() => { setClaimed(c); setPage(1); }}
-            className={`rounded-[7px] border border-[#dfe3d9] px-3 py-1.5 text-xs font-semibold transition-colors ${claimed === c ? "border-[#202720] bg-[#202720] text-white" : "hover:bg-[#edf0e6]"}`}
+            className={`rounded-[7px] border border-console-150 px-3 py-1.5 text-xs font-semibold transition-colors ${claimed === c ? "bg-console-950 text-white" : "hover:bg-console-100"}`}
           >
             {c === "" ? "Any claim" : c === "mine" ? "Claimed by me" : "Unclaimed"}
           </button>
@@ -178,21 +178,21 @@ export default function ApplicationsDashboard() {
         ) : list.data.items.length === 0 ? (
           <EmptyState title="No applications match." />
         ) : (
-          <div className="overflow-x-auto rounded-[14px] border border-[#e4e7df] bg-white">
+          <div className="overflow-x-auto rounded-[14px] border border-console-150 bg-white">
             <table className="w-full min-w-[720px] text-left text-sm">
-              <thead className="border-b border-[#e4e7df] bg-[#edf0e6] text-[11px] uppercase tracking-[0.08em] text-[#586457]">
+              <thead className="border-b border-console-150 bg-console-100 text-[11px] uppercase tracking-[0.08em] text-console-700">
                 <tr><th className="px-4 py-3">{windowId ? "Select" : ""}</th><th className="px-4 py-3">Applicant</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Age</th><th className="px-4 py-3">Country</th><th className="px-4 py-3">Submitted</th><th className="px-4 py-3" /></tr>
               </thead>
-              <tbody className="divide-y divide-[#e8eae3]">
+              <tbody className="divide-y divide-console-150">
                 {list.data.items.map((a) => (
-                  <tr key={a.id} className="transition-colors hover:bg-[#f8f9f4]">
+                  <tr key={a.id} className="transition-colors hover:bg-console-50">
                     <td className="px-4 py-3">{windowId && DECISIONS.includes(a.status as EmailKind) && !a.published_at && <input aria-label={`Select ${a.full_name}`} type="checkbox" checked={!!selected[a.id]} onChange={(e) => setSelected((s) => { const next = { ...s }; if (e.target.checked) next[a.id] = a.status as EmailKind; else delete next[a.id]; return next; })} />}</td>
                     <td className="px-4 py-3"><p className="font-medium">{a.full_name}{a.is_test && <span className="ml-2 rounded-full bg-ink px-2 py-0.5 text-[10px] font-bold text-cream">TEST</span>}</p><p className="text-xs text-muted">{a.reference}</p></td>
                     <td className="px-4 py-3"><span className={`rounded-full px-2 py-0.5 text-[11px] ${STATUS_TONE[a.status] ?? "bg-cream"}`}>{a.status.replace("_", " ")}</span>{a.published_at && <span className="ml-1 text-xs text-muted">Sent</span>}</td>
                     <td className="px-4 py-3 tabular-nums">{a.age}</td>
                     <td className="px-4 py-3">{a.country}</td>
                     <td className="px-4 py-3 text-muted">{a.submitted_at ? timeAgo(a.submitted_at) : "—"}</td>
-                    <td className="px-4 py-3 text-right"><Link href={`/admin/applications/${a.id}`} className="inline-flex rounded-[7px] border border-[#dfe3d9] px-3 py-1.5 text-xs font-semibold text-ink hover:border-ink">Review</Link></td>
+                    <td className="px-4 py-3 text-right"><Link href={`/admin/applications/${a.id}`} className="inline-flex rounded-[7px] border border-console-150 px-3 py-1.5 text-xs font-semibold text-ink hover:border-ink">Review</Link></td>
                   </tr>
                 ))}
               </tbody>

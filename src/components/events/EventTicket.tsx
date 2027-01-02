@@ -62,7 +62,7 @@ export default function EventTicket({ event, celebrate, onClose }: { event: Even
             transition={{ duration: phase === 2 ? 1.1 : .65, ease: [0.22, 1, .36, 1] }}
             className="relative mx-auto flex max-w-[430px] drop-shadow-[5px_10px_6px_rgba(38,40,34,.19)]"
           >
-            <div className="relative z-10 min-w-0 flex-1 border-2 border-ink bg-[#fffdf5] p-5 sm:p-7">
+            <div className="relative z-10 min-w-0 flex-1 border-2 border-ink bg-paper p-5 sm:p-7">
               <div className="absolute inset-x-0 top-0 h-2 bg-pink" />
               <p className="text-[11px] font-bold uppercase tracking-[.2em] text-rose">TeenovateX Labs / Admit one</p>
               <p className="mt-4 break-words font-serif text-[35px] font-bold leading-[.95] tracking-[-.04em] sm:text-[42px]">{event.title}</p>

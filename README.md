@@ -52,7 +52,7 @@ CI runs tests, build, the bundle budget and typecheck on every PR, plus the `No 
 
 ## Design system
 
-Tokens, fonts and component rules live in `docs/design-system.md` (being written in issue #15). Reuse `src/components/ui/*` and do not hard-code hex colors.
+Tokens, fonts and component rules live in [docs/design-system.md](docs/design-system.md). Reuse `src/components/ui/*` and do not hard-code hex colors.
 
 ## Design system: buttons
 

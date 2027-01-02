@@ -26,7 +26,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 function Photo({ moment, sizes }: { moment: Moment; sizes: string }) {
   return (
-    <div className="relative aspect-[4/5] w-full overflow-hidden border border-ink bg-[#fef9ed]">
+    <div className="relative aspect-[4/5] w-full overflow-hidden border border-ink bg-cream">
       {moment.photo ? (
         <Image src={moment.photo} alt={moment.alt ?? moment.title} fill sizes={sizes} className="object-cover" />
       ) : (
@@ -239,7 +239,7 @@ export default function Teenovators() {
                       boxShadow: `6px 6px 0 ${SHADOWS[i % SHADOWS.length]}`,
                     } as React.CSSProperties
                   }
-                  className="relative block w-full border border-ink bg-[#fffdf6] p-3.5 pb-5 text-left transition-transform duration-300 ease-[cubic-bezier(0.34,1.4,0.64,1)] [transform:rotate(var(--tilt))] hover:z-10 hover:[transform:rotate(0deg)_translateY(-10px)] focus-visible:[transform:rotate(0deg)_translateY(-10px)]"
+                  className="relative block w-full border border-ink bg-paper p-3.5 pb-5 text-left transition-transform duration-300 ease-[cubic-bezier(0.34,1.4,0.64,1)] [transform:rotate(var(--tilt))] hover:z-10 hover:[transform:rotate(0deg)_translateY(-10px)] focus-visible:[transform:rotate(0deg)_translateY(-10px)]"
                 >
                   <span
                     aria-hidden="true"
@@ -357,7 +357,7 @@ export default function Teenovators() {
               onClick={(e) => e.stopPropagation()}
               className="relative my-auto grid w-full max-w-[880px] gap-6 border border-ink bg-cream p-5 shadow-[8px_8px_0_var(--pink)] md:grid-cols-[minmax(0,340px)_1fr] md:gap-10 md:p-8"
             >
-              <motion.div layoutId={`photo-${open.id}`} className="mx-auto w-full max-w-[260px] border border-ink bg-[#fffdf6] p-3 pb-6 md:max-w-none">
+              <motion.div layoutId={`photo-${open.id}`} className="mx-auto w-full max-w-[260px] border border-ink bg-paper p-3 pb-6 md:max-w-none">
                 <Photo moment={open} sizes="(max-width: 768px) 90vw, 340px" />
               </motion.div>
 

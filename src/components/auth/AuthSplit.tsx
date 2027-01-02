@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { brand, extra } from "@/styles/tokens";
 
 /** Two-sided shell for the /auth page. On large screens the form sits
  * beside a full-height brand panel; below that it collapses to a single
@@ -62,7 +63,7 @@ export default function AuthSplit({
     <div
       key="form"
       ref={formRef}
-      className="relative flex h-[100dvh] min-h-0 flex-col overflow-x-hidden overflow-y-auto overscroll-contain bg-[#392a36] px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:h-screen lg:px-8"
+      className="relative flex h-[100dvh] min-h-0 flex-col overflow-x-hidden overflow-y-auto overscroll-contain bg-plum px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:h-screen lg:px-8"
     >
       <PlayfulBackdrop />
       {/* Mobile/tablet only — there's no room for the side panel, so the
@@ -89,7 +90,7 @@ function PlayfulBackdrop() {
           style={{
             left: `${5 + (index * 37) % 88}%`,
             top: `${4 + (index * 29) % 89}%`,
-            color: ["#f3aac7", "#f5e794", "#fff9eb", "#bd91bb"][index % 4],
+            color: [brand.pink, brand.yellow, brand.cream, extra.mauve][index % 4],
             animationDelay: `${-index * 0.65}s`,
           }}
         >{mark}</span>

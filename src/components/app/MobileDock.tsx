@@ -113,7 +113,7 @@ function DockItemCard({
     { bg: "bg-yellow", iconBox: "bg-white/80 border-ink/40 text-ink", dot: "bg-pink" },
     { bg: "bg-white", iconBox: "bg-pink/20 border-pink text-rose", dot: "bg-yellow" },
     { bg: "bg-pink", iconBox: "bg-white/80 border-ink/40 text-ink", dot: "bg-ink" },
-    { bg: "bg-[#e9e8df]", iconBox: "bg-white/80 border-ink/30 text-ink", dot: "bg-rose" },
+    { bg: "bg-stone", iconBox: "bg-white/80 border-ink/30 text-ink", dot: "bg-rose" },
   ];
   const color = palette[index % 4];
 
@@ -339,7 +339,7 @@ export default function MobileDock() {
           </motion.section>
         </>}
       </AnimatePresence>
-      <nav ref={dockRef} aria-label="Primary mobile navigation" onTouchStart={(event) => { dockTouch.current = { x: event.touches[0].clientX, y: event.touches[0].clientY }; }} onTouchEnd={(event) => { if (dockTouch.current && dockTouch.current.y - event.changedTouches[0].clientY > 40 && Math.abs(dockTouch.current.x - event.changedTouches[0].clientX) < 80) { event.preventDefault(); setTray("quick"); } dockTouch.current = null; }} className="fixed inset-x-3 bottom-[calc(10px+env(safe-area-inset-bottom))] z-[60] grid h-[70px] grid-cols-5 items-center rounded-[25px] border-2 border-ink bg-ink px-1.5 shadow-[0_10px_30px_#26282240] lg:hidden">
+      <nav ref={dockRef} aria-label="Primary mobile navigation" onTouchStart={(event) => { dockTouch.current = { x: event.touches[0].clientX, y: event.touches[0].clientY }; }} onTouchEnd={(event) => { if (dockTouch.current && dockTouch.current.y - event.changedTouches[0].clientY > 40 && Math.abs(dockTouch.current.x - event.changedTouches[0].clientX) < 80) { event.preventDefault(); setTray("quick"); } dockTouch.current = null; }} className="fixed inset-x-3 bottom-[calc(10px+env(safe-area-inset-bottom))] z-[60] grid h-[70px] grid-cols-5 items-center rounded-[25px] border-2 border-ink bg-ink px-1.5 shadow-[0_10px_30px_theme(colors.ink/25%)] lg:hidden">
         {tabs.map((tab) => (
           <DockTabButton
             key={tab.id}

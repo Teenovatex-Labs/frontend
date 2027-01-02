@@ -19,7 +19,7 @@ export default function FirstDayGuidance() {
   return (
     <section aria-labelledby="first-day-title" className="mt-3 rounded-[18px] border border-ink bg-pink/20 p-4">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-        <div className="w-full shrink-0 overflow-hidden rounded-[45%_45%_8px_8px] border border-ink bg-[#f5d0df] p-2 sm:w-[138px]">
+        <div className="w-full shrink-0 overflow-hidden rounded-[45%_45%_8px_8px] border border-ink bg-blush p-2 sm:w-[138px]">
           <Image
             src="/community.webp"
             alt="Hands sharing ideas, notes and a laptop around a table"

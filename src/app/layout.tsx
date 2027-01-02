@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import Providers from "./providers";
+import { brand } from "@/styles/tokens";
 
 // Self-hosted (latin subset) so the build never depends on Google Fonts.
 const poppins = localFont({
@@ -33,7 +34,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#fff9eb",
+  themeColor: brand.cream,
 };
 
 export default function RootLayout({

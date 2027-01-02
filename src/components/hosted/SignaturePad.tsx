@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import Dialog from "@/components/ui/Dialog";
+import { brand } from "@/styles/tokens";
 
 export type Adopted = { signature: string; initials: string };
 export const initialsOf = (name: string) => name.trim().split(/\s+/).map((w) => w[0]?.toUpperCase() ?? "").join("").slice(0, 4);
 
-const INK = "#262822";
+const INK = brand.ink;
 /** Writes text in the brand's italic as a small transparent image. */
 const write = (text: string) => {
   const c = document.createElement("canvas");

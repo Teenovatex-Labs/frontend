@@ -96,7 +96,7 @@ export default function VerifyCodeScreen({
           inkColor="var(--rose)"
           slotColor="var(--line)"
           digitColor="var(--cream)"
-          dangerColor="#c0463f"
+          dangerColor="var(--danger)"
           slotSize={48}
         />
       </div>

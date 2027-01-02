@@ -13,6 +13,18 @@
   --line: #d9d6c9;
   --muted: #5c6055;
   --rose: #8d355b;
+  /* Extras, used on purpose in one or two places. Mirrors src/styles/tokens.ts (checked by tests/tokens.test.mjs). */
+  --paper: #fffdf6;
+  --blush: #f5d8e3;
+  --butter: #f9f4d9;
+  --lavender: #d9d6f2;
+  --mint: #d7ead8;
+  --linen: #f5f1e8;
+  --stone: #e9e8df;
+  --plum: #392a36;
+  --mauve: #bd91bb;
+  --danger: #c0463f;
+  --signal: #ff7a1a;
 }
 
 @layer base {
