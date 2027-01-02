@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { isActive, type NavItem } from "@/lib/surfaces/types";
 
@@ -10,6 +10,32 @@ const groups = [
   { label: "People & content", links: ["Members", "Membership", "Announcements", "Points", "Badges"] },
   { label: "System", links: ["Audit log"] },
 ];
+
+/**
+ * True while a scrollable box has more below what's visible, so a fade can hint that it scrolls
+ * (the sidebar is taller than a laptop screen, and the System group sits below the fold).
+ */
+function useMoreBelow<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const check = () => setMore(el.scrollTop + el.clientHeight < el.scrollHeight - 4);
+    check();
+    el.addEventListener("scroll", check, { passive: true });
+    const resize = new ResizeObserver(check);
+    resize.observe(el);
+    if (el.firstElementChild) resize.observe(el.firstElementChild);
+    return () => { el.removeEventListener("scroll", check); resize.disconnect(); };
+  }, []);
+  return [ref, more] as const;
+}
+
+/** A soft fade pinned to the bottom of a scrolling box; invisible once the end is reached. */
+const MoreBelowFade = ({ show }: { show: boolean }) => (
+  <div aria-hidden="true" className={`pointer-events-none sticky bottom-0 -mt-14 h-14 shrink-0 bg-gradient-to-t from-console-950 via-console-950/80 to-transparent transition-opacity duration-200 ${show ? "opacity-100" : "opacity-0"}`} />
+);
 
 export default function AdminConsoleFrame({ nav, pathname, badges, username, role, onSignOut, pageAllowed, children }: {
   nav: NavItem[];
@@ -21,6 +47,8 @@ export default function AdminConsoleFrame({ nav, pathname, badges, username, rol
   pageAllowed: boolean;
   children: ReactNode;
 }) {
+  const [sideRef, sideMore] = useMoreBelow<HTMLDivElement>();
+  const [menuRef, menuMore] = useMoreBelow<HTMLDivElement>();
   const current = nav.find((item) => isActive(item, pathname, "/admin"));
   const title = current?.label ?? "Admin";
   const links = (mobile = false) => groups.map((group) => {
@@ -42,7 +70,7 @@ export default function AdminConsoleFrame({ nav, pathname, badges, username, rol
 
   return <div className="min-h-screen bg-console-50 text-ink lg:flex">
     <aside className="hidden w-[240px] shrink-0 bg-console-950 text-white lg:flex lg:min-h-screen lg:flex-col">
-      <div className="sticky top-0 flex h-screen flex-col overflow-y-auto px-4 pb-5">
+      <div ref={sideRef} className="sticky top-0 flex h-screen flex-col overflow-y-auto px-4 pb-5">
         <Link href="/admin" className="flex items-center gap-3 border-b border-white/10 px-2 py-5">
           <span className="grid h-9 w-9 place-items-center rounded-[9px] bg-console-lime text-sm font-black tracking-[-0.1em] text-console-950">TX</span>
           <span className="leading-tight"><strong className="block text-[14px] tracking-tight">TeenovateX</strong><span className="text-[11px] text-console-400">Team workspace</span></span>
@@ -52,6 +80,7 @@ export default function AdminConsoleFrame({ nav, pathname, badges, username, rol
           <p className="font-semibold text-white">@{username}</p><p className="mt-1 capitalize text-console-400">{role}</p>
           <div className="mt-4 flex gap-4 text-console-300"><a href="https://app.teenovatex.org/home" className="hover:text-white">Member app ↗</a><button onClick={onSignOut} className="hover:text-white">Sign out</button></div>
         </div>
+        <MoreBelowFade show={sideMore} />
       </div>
     </aside>
     <div className="min-w-0 flex-1">
@@ -61,9 +90,10 @@ export default function AdminConsoleFrame({ nav, pathname, badges, username, rol
           <div className="flex items-center gap-3">
             <span className="hidden rounded-[7px] border border-console-150 bg-white px-3 py-1.5 text-xs text-console-650 sm:inline">@{username}</span>
             <details key={pathname} className="relative lg:hidden"><summary className="flex min-h-10 cursor-pointer list-none items-center rounded-[8px] bg-console-950 px-4 text-xs font-semibold text-white [&::-webkit-details-marker]:hidden">Menu <span aria-hidden="true" className="ml-2">☰</span></summary>
-              <div className="absolute right-0 top-[calc(100%+12px)] max-h-[min(75vh,640px)] w-[min(330px,calc(100vw-32px))] overflow-y-auto rounded-[13px] bg-console-950 p-4 shadow-xl">
+              <div ref={menuRef} className="absolute right-0 top-[calc(100%+12px)] flex max-h-[min(75vh,640px)] w-[min(330px,calc(100vw-32px))] flex-col overflow-y-auto rounded-[13px] bg-console-950 p-4 shadow-xl">
                 <nav aria-label="Admin sections mobile">{links(true)}</nav>
                 <div className="flex gap-5 border-t border-white/10 px-3 pt-4 text-xs text-white"><a href="https://app.teenovatex.org/home">Member app ↗</a><button onClick={onSignOut}>Sign out</button></div>
+                <MoreBelowFade show={menuMore} />
               </div>
             </details>
           </div>
