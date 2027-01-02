@@ -3,28 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import type { GameEvent } from "@/content/games";
-import { gamesApi, type GameBoard, type GameLeader, type GameTop } from "@/lib/services/games";
+import { gamesApi, type GameBoard, type GameLeader } from "@/lib/services/games";
+import Face from "./Face";
+import Podium from "./Podium";
 import s from "./games.module.css";
 import { useEvery } from "./useEvery";
 
 const PLACES = ["First", "Second", "Third"];
-const FACES = ["bg-yellow", "bg-pink", "bg-lavender", "bg-mint", "bg-blush"];
-const CONFETTI = ["bg-rose", "bg-pink", "bg-cream", "bg-ink"];
-/** The seconds between third, second and first. */
-const STEP_MS = 3500;
 
-const faceOf = (name: string) => FACES[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % FACES.length];
 const people = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** Each player is the TeenovateX face on their own colour. */
-function Face({ name, size }: { name: string; size: string }) {
-  return (
-    <span className={`flex shrink-0 items-center justify-center rounded-full border border-ink ${faceOf(name)}`} style={{ width: size, height: size }} aria-hidden="true">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/assets/logo-black.svg" alt="" className="h-[58%] w-auto" />
-    </span>
-  );
-}
 const Dots = () => <span className={s.dots} aria-hidden="true"><i /><i /><i /></span>;
 
 /** What just happened, worked out by comparing this check-in with the last one. */
@@ -58,7 +46,6 @@ export default function Board({ game }: { game: GameEvent }) {
   const [b, setB] = useState<GameBoard | null>(null);
   const [lost, setLost] = useState(0);
   const [qr, setQr] = useState("");
-  const [shown, setShown] = useState(0);
   const news = useNews(b);
 
   useEvery(async () => {
@@ -75,12 +62,14 @@ export default function Board({ game }: { game: GameEvent }) {
   }, [game.slug]);
 
   const top = b?.status === "revealed" ? (b.top ?? []) : null;
-  const winners = top?.length ?? 0;
-  useEffect(() => {
-    if (!winners) return setShown(0);
-    const timers = Array.from({ length: winners }, (_, i) => setTimeout(() => setShown(i + 1), 800 + i * STEP_MS));
-    return () => timers.forEach(clearTimeout);
-  }, [winners]);
+  // Names seen while people played, so the finale can show everybody and not only the top ten.
+  const seen = useRef<string[]>([]);
+  if (b && (b.status === "open" || b.status === "live")) seen.current = (b.newest ?? []).map((p) => p.nickname);
+  const placed = new Set([...(top ?? []), ...(b?.rest ?? [])].map((t) => t.nickname));
+  const others = [
+    ...(b?.rest ?? []).map((r, i) => ({ place: i + 4, nickname: r.nickname, score: r.score })),
+    ...seen.current.filter((n) => !placed.has(n)).map((nickname) => ({ place: null, nickname, score: null })),
+  ];
 
   const code = (width: string) => qr && <div className={`${width} border border-ink [&_svg]:block [&_svg]:h-auto [&_svg]:w-full`} role="img" aria-label="QR code that opens the quiz" dangerouslySetInnerHTML={{ __html: qr }} />;
   const url = `teenovatex.org/games/${game.slug}`;
@@ -88,15 +77,15 @@ export default function Board({ game }: { game: GameEvent }) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <main className={`relative flex h-dvh min-h-[560px] flex-col overflow-hidden px-[4vw] py-[4vh] text-ink ${top || b?.status === "ended" ? "bg-yellow" : "bg-cream"}`}>
+      <main className={`relative flex h-dvh min-h-[560px] flex-col overflow-hidden px-[4vw] py-[4vh] ${top ? "bg-rose text-cream" : `text-ink ${b?.status === "ended" ? "bg-yellow" : "bg-cream"}`}`}>
         <header className="flex items-center justify-between gap-8">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={top || b?.status === "ended" ? "/assets/logo-long6.svg" : "/assets/logo-long5.svg"} alt="TeenovateX" className="h-[5vh] w-auto" />
+          <img src={top ? "/assets/logo-long4.svg" : b?.status === "ended" ? "/assets/logo-long6.svg" : "/assets/logo-long5.svg"} alt="TeenovateX" className="h-[5vh] w-auto" />
           <p className="text-[1.7vw] font-semibold" role="status">{lost > 3 ? "Reconnecting" : game.talk}</p>
         </header>
 
         {!b ? <p className="m-auto text-[2.4vw]">Opening the big screen</p>
-          : top ? <Winners top={top} rest={b.rest ?? []} shown={shown} />
+          : top ? <Podium top={top} others={others} />
           : b.status === "ended" ? (
             <div className="my-auto">
               <h1 className="text-[9vw]">Time&rsquo;s up. <em className="font-serif font-medium text-rose">Who won?</em></h1>
@@ -165,41 +154,5 @@ function Leaders({ b }: { b: GameBoard }) {
         ))}
       </ol>
     </section>
-  );
-}
-
-function Winners({ top, rest, shown }: { top: GameTop[]; rest: GameTop[]; shown: number }) {
-  const all = top.length > 0 && shown >= top.length;
-  return (
-    <div className={`mt-[2vh] grid min-h-0 flex-1 gap-[4vw] ${rest.length ? "grid-cols-[1fr_23vw]" : ""}`}>
-      {all && Array.from({ length: 44 }, (_, i) => (
-        <span key={i} className={`${s.confetti} ${CONFETTI[i % CONFETTI.length]}`} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 11) * 0.16}s` }} aria-hidden="true" />
-      ))}
-      <ol className="flex min-h-0 flex-col justify-center" aria-live="polite">
-        {top.length === 0 && <li className="text-[4vw]">No answers yet.</li>}
-        {top.map((t, i) => (
-          // First place is at the top of the list and the last to appear.
-          <li key={i} className={`flex items-center gap-[2vw] ${i ? "h-[20vh] border-t border-ink" : "h-[32vh]"}`}>
-            <span className="w-[8vw] shrink-0 text-[2vw]">{PLACES[i]}</span>
-            {shown >= top.length - i ? (
-              <>
-                <span className={s.arrive}><Face name={t.nickname} size={i ? "6vw" : "10vw"} /></span>
-                <span className={`min-w-0 flex-1 break-words leading-none tracking-[-0.04em] ${i ? "text-[4.4vw] font-semibold" : "font-serif text-[6.6vw] font-medium italic text-rose"} ${s.slide}`}>{t.nickname}</span>
-                <span className="text-[3vw] font-semibold tabular-nums">{t.score}</span>
-              </>
-            ) : <span className="text-[3vw]"><Dots /></span>}
-          </li>
-        ))}
-      </ol>
-      {rest.length > 0 && (
-        <ol start={4} className={`my-auto transition-opacity duration-700 ${all ? "" : "opacity-0"}`} aria-hidden={!all}>
-          {rest.map((r, i) => (
-            <li key={i} className="flex items-baseline gap-[1vw] border-b border-ink py-[1.3vh] text-[1.7vw]">
-              <span className="w-[2.4vw] tabular-nums">{i + 4}</span><span className="min-w-0 flex-1 truncate font-medium">{r.nickname}</span><span className="tabular-nums">{r.score}</span>
-            </li>
-          ))}
-        </ol>
-      )}
-    </div>
   );
 }

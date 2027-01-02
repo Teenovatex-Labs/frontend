@@ -1,22 +1,32 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { gamesApi, type GameResult } from "@/lib/services/games";
+import { untilFirst } from "./reveal";
 import { useEvery } from "./useEvery";
 
 const PLACES = ["First", "Second", "Third"];
 
 /** The score card to screenshot, then the winners once the host shows them. */
-export default function Result({ event, talk, onGone }: { event: string; talk: string; onGone: () => void }) {
-  const [r, setR] = useState<GameResult | null>(null);
+export default function Result({ event, talk, early, onGone }: { event: string; talk: string; early: boolean; onGone: () => void }) {
+  const [r, setR] = useState<(GameResult & { suspense?: boolean }) | null>(null);
+  const waiting = useRef(early);
+  const holdUntil = useRef(0);
   useEvery(async () => {
     try {
-      setR(await gamesApi.result(event));
+      const fresh = await gamesApi.result(event);
+      if (!fresh.board) waiting.current = true;
+      // The big screen tells the room first. A phone opened afterwards shows the winners at once.
+      if (fresh.board && waiting.current) {
+        holdUntil.current ||= Date.now() + untilFirst(fresh.board.top.length) + 3000;
+        if (Date.now() < holdUntil.current) return setR({ ...fresh, board: null, suspense: true });
+      }
+      setR(fresh);
     } catch (e) {
       // The host reset this player or cleared the quiz.
       if ((e as { code?: string }).code === "NO_PLAYER") onGone();
     }
-  }, 4000);
+  }, 2500);
 
   const ready = !!r;
   // Braces matter: newer browsers return a promise from scrollTo, and React would call it as a clean-up.
@@ -71,7 +81,7 @@ export default function Result({ event, talk, onGone }: { event: string; talk: s
               {r.board.place && <p className="mt-4 text-[16px]">You are number <strong>{r.board.place}</strong> of {r.board.of}.</p>}
             </>
           ) : (
-            <p className="text-[16px] leading-[1.5]">The winners will show on the big screen, and here too. Keep this page open.</p>
+            <p className={r.suspense ? "text-[26px] font-semibold leading-[1.15] tracking-[-0.03em]" : "text-[16px] leading-[1.5]"}>{r.suspense ? "Look up! The winners are on the big screen." : "The winners will show on the big screen, and here too. Keep this page open."}</p>
           )}
         </section>
       </div>

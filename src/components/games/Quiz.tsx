@@ -13,6 +13,9 @@ export default function Quiz({ game, pictures }: { game: GameEvent; pictures: Re
   const [q, setQ] = useState<GameQuestion | null>(null);
   const [lost, setLost] = useState(false);
   const loading = useRef(false);
+  // True when this page was open before the reveal, so its winners wait for the big screen.
+  const early = useRef(false);
+  if (me && me.status !== "revealed") early.current = true;
 
   const refresh = useCallback(async () => {
     try {
@@ -70,7 +73,7 @@ export default function Quiz({ game, pictures }: { game: GameEvent; pictures: Re
 
   const afterEnd = () => { setQ(null); void refresh().catch(() => {}); };
   if (q) return <Question key={q.id} event={event} q={q} pictures={pictures} onNext={load} onEnded={afterEnd} />;
-  if (showResult) return <Result event={event} talk={game.talk} onGone={() => void refresh().catch(() => {})} />;
+  if (showResult) return <Result event={event} talk={game.talk} early={early.current} onGone={() => void refresh().catch(() => {})} />;
 
   return (
     <main className="flex min-h-dvh flex-col bg-cream px-5 py-6 text-ink">

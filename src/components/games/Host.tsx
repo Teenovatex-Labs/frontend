@@ -8,7 +8,7 @@ import { useEvery } from "./useEvery";
 const NOW: Record<GameStatus, string> = {
   closed: "Nobody can join yet. Press Open to let people in.",
   open: "People can join. Press Start when the room is ready.",
-  live: "The quiz is running. Late arrivals can still join.",
+  live: "The quiz is running. Show winners closes it and starts the show.",
   ended: "The quiz has closed. Press Show winners when you are ready.",
   revealed: "The winners are on the big screen.",
 };
@@ -16,7 +16,7 @@ const STEPS: { action: "open" | "start" | "close" | "reveal"; label: string; fro
   { action: "open", label: "Open", from: ["closed"] },
   { action: "start", label: "Start", from: ["open"] },
   { action: "close", label: "Close", from: ["live"], ask: "Close the quiz now? Anyone still answering will stop here." },
-  { action: "reveal", label: "Show winners", from: ["ended"] },
+  { action: "reveal", label: "Show winners", from: ["live", "ended"], ask: "Show the winners on the big screen now? This also closes the quiz." },
 ];
 
 export default function Host({ game }: { game: GameEvent }) {
@@ -92,10 +92,20 @@ export default function Host({ game }: { game: GameEvent }) {
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {STEPS.map((x) => {
             const isNext = x.from.includes(h.status);
-            return <button key={x.action} type="button" disabled={busy || !isNext} onClick={() => act({ action: x.action }, x.ask)} className={`${isNext ? "btn" : "btn-secondary"} min-h-[56px] !px-3`}>{x.label}</button>;
+            const main = isNext && !(x.action === "reveal" && h.status === "live" && h.finished < h.joined);
+            return <button key={x.action} type="button" disabled={busy || !isNext} onClick={() => act({ action: x.action }, x.ask)} className={`${main ? "btn" : "btn-secondary"} min-h-[56px] !px-3`}>{x.label}</button>;
           })}
         </div>
         {h.status === "ended" && <button type="button" disabled={busy} onClick={() => act({ action: "start" }, "Let people carry on answering?")} className="mt-4 font-semibold underline underline-offset-4">Closed too early? Start again</button>}
+        {h.status === "revealed" && (
+          <button type="button" disabled={busy} className="btn mt-4 w-full" onClick={() => {
+            if (!window.confirm("Start a new game? This deletes the scores and prize codes from the last one.")) return;
+            void run(async () => {
+              await gamesApi.hostAct(event, { action: "clear", confirm: "CLEAR" });
+              setH(await gamesApi.hostAct(event, { action: "open" }));
+            });
+          }}>Play again</button>
+        )}
         {problem}
 
         {h.winners && h.winners.length > 0 && (

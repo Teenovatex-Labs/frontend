@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { gamesApi, isTemporary, type GameQuestion, type GameTheme } from "@/lib/services/games";
 import s from "./games.module.css";
+import { useEvery } from "./useEvery";
 
 const THEME: Record<GameTheme, string> = {
   cream: "bg-cream text-ink",
@@ -77,6 +78,12 @@ export default function Question({ event, q, pictures, onNext, onEnded }: {
   useEffect(() => {
     if (state === "done") next.current?.focus();
   }, [state]);
+
+  // The host can close the quiz while someone is still choosing.
+  useEvery(async () => {
+    const { status, player } = await gamesApi.me(event);
+    if (!sent.current && (!player || (status !== "live" && q.number !== null))) onEnded();
+  }, 2500, state === "asking");
 
   const lastScored = q.number === q.total;
   return (
