@@ -32,9 +32,13 @@ function useMoreBelow<T extends HTMLElement>() {
   return [ref, more] as const;
 }
 
-/** A soft fade pinned to the bottom of a scrolling box; invisible once the end is reached. */
-const MoreBelowFade = ({ show }: { show: boolean }) => (
-  <div aria-hidden="true" className={`pointer-events-none sticky bottom-0 -mt-14 h-14 shrink-0 bg-gradient-to-t from-console-950 via-console-950/80 to-transparent transition-opacity duration-200 ${show ? "opacity-100" : "opacity-0"}`} />
+/**
+ * A soft fade pinned to the very bottom edge of a scrolling box; invisible once the end is reached.
+ * A sticky element stops at the box's padding, not its edge, so `edge` pulls it down by exactly that
+ * padding (otherwise a strip of unfaded text shows underneath it).
+ */
+const MoreBelowFade = ({ show, edge }: { show: boolean; edge: string }) => (
+  <div aria-hidden="true" className={`pointer-events-none sticky -mt-14 h-14 shrink-0 bg-gradient-to-t from-console-950 from-15% via-console-950/80 to-transparent transition-opacity duration-200 ${edge} ${show ? "opacity-100" : "opacity-0"}`} />
 );
 
 export default function AdminConsoleFrame({ nav, pathname, badges, username, role, onSignOut, pageAllowed, children }: {
@@ -80,7 +84,7 @@ export default function AdminConsoleFrame({ nav, pathname, badges, username, rol
           <p className="font-semibold text-white">@{username}</p><p className="mt-1 capitalize text-console-400">{role}</p>
           <div className="mt-4 flex gap-4 text-console-300"><a href="https://app.teenovatex.org/home" className="hover:text-white">Member app ↗</a><button onClick={onSignOut} className="hover:text-white">Sign out</button></div>
         </div>
-        <MoreBelowFade show={sideMore} />
+        <MoreBelowFade show={sideMore} edge="-bottom-5" />
       </div>
     </aside>
     <div className="min-w-0 flex-1">
@@ -93,7 +97,7 @@ export default function AdminConsoleFrame({ nav, pathname, badges, username, rol
               <div ref={menuRef} className="absolute right-0 top-[calc(100%+12px)] flex max-h-[min(75vh,640px)] w-[min(330px,calc(100vw-32px))] flex-col overflow-y-auto rounded-[13px] bg-console-950 p-4 shadow-xl">
                 <nav aria-label="Admin sections mobile">{links(true)}</nav>
                 <div className="flex gap-5 border-t border-white/10 px-3 pt-4 text-xs text-white"><a href="https://app.teenovatex.org/home">Member app ↗</a><button onClick={onSignOut}>Sign out</button></div>
-                <MoreBelowFade show={menuMore} />
+                <MoreBelowFade show={menuMore} edge="-bottom-4" />
               </div>
             </details>
           </div>
