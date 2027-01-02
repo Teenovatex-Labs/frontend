@@ -19,7 +19,10 @@ export default function Result({ event, talk, onGone }: { event: string; talk: s
   }, 4000);
 
   const ready = !!r;
-  useEffect(() => window.scrollTo(0, 0), [ready]);
+  // Braces matter: newer browsers return a promise from scrollTo, and React would call it as a clean-up.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [ready]);
 
   if (!r) return <main className="flex min-h-dvh items-center justify-center bg-cream px-6"><p role="status">Adding up your score</p></main>;
   return (
