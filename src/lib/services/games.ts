@@ -4,10 +4,10 @@ import { ApiError, apiUrl } from "@/lib/api";
 
 export type GameStatus = "closed" | "open" | "live" | "ended" | "revealed";
 export type GameTheme = "cream" | "yellow" | "rose" | "pink";
-export interface GameMe { status: GameStatus; player: { nickname: string; finished: boolean; done: boolean } | null }
+export interface GameMe { status: GameStatus; player: { nickname: string; finished: boolean; done: boolean; question?: string | null } | null }
 export interface GameQuestion {
   id: string; number: number | null; total: number; chapter: string; theme: GameTheme; picture: string;
-  scene: string; question: string; options: string[]; remaining_ms: number | null;
+  scene: string; question: string; options: string[]; remaining_ms: number | null; limit_ms?: number | null;
 }
 export interface GameTop { nickname: string; score: number }
 export interface GameResult {
@@ -24,11 +24,14 @@ export interface GameBoard {
 }
 export interface GameHost {
   status: GameStatus; joined: number; finished: number;
+  /** The question most of the room is on, with how many chose each answer. */
+  question?: { number: number; total: number; scene: string; text: string; answered: number; options: { text: string; count: number }[] } | null;
   winners: (GameTop & { claim_code: string | null })[] | null;
   players: { id: string; nickname: string; hidden: boolean; finished: boolean; answered: number }[];
 }
 export type GameHostAction =
   | { action: "open" | "start" | "close" | "reveal" }
+  | { action: "next"; to: number }
   | { action: "hide"; player: string; hidden: boolean }
   | { action: "reset"; player: string }
   | { action: "clear"; confirm: "CLEAR" };

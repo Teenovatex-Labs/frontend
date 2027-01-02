@@ -89,12 +89,19 @@ export default function Host({ game }: { game: GameEvent }) {
           <span><strong className="tabular-nums">{h.joined}</strong> joined</span>
           <span><strong className="tabular-nums">{h.finished}</strong> finished</span>
         </p>
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {STEPS.map((x) => {
-            const isNext = x.from.includes(h.status);
-            const main = isNext && !(x.action === "reveal" && h.status === "live" && h.finished < h.joined);
-            return <button key={x.action} type="button" disabled={busy || !isNext} onClick={() => act({ action: x.action }, x.ask)} className={`${main ? "btn" : "btn-secondary"} min-h-[56px] !px-3`}>{x.label}</button>;
-          })}
+        {/* Only what can be pressed right now, with the usual next step first and darkest. */}
+        <div className="mt-6 grid gap-3">
+          {h.question && (
+            <button type="button" disabled={busy} className="btn min-h-[64px] w-full !text-[17px]" onClick={() => act({ action: "next", to: h.question!.number + 1 })}>
+              {h.question.number === h.question.total ? "End the questions" : `Next question (${h.question.number + 1})`}
+            </button>
+          )}
+          <div className="grid auto-cols-fr grid-flow-col gap-3">
+            {STEPS.filter((x) => x.from.includes(h.status)).map((x) => {
+              const main = h.status !== "live" || (x.action === "reveal" && !h.question);
+              return <button key={x.action} type="button" disabled={busy} onClick={() => act({ action: x.action }, x.ask)} className={`${main ? "btn" : "btn-secondary"} min-h-[56px] !px-3`}>{x.label}</button>;
+            })}
+          </div>
         </div>
         {h.status === "ended" && <button type="button" disabled={busy} onClick={() => act({ action: "start" }, "Let people carry on answering?")} className="mt-4 font-semibold underline underline-offset-4">Closed too early? Start again</button>}
         {h.status === "revealed" && (
@@ -107,6 +114,20 @@ export default function Host({ game }: { game: GameEvent }) {
           }}>Play again</button>
         )}
         {problem}
+
+        {h.question && (
+          <section className="mt-10 border-y border-ink py-5" aria-label="The current question">
+            <p className="flex justify-between gap-4 text-[14px] font-semibold"><span>Most people are on question {h.question.number} of {h.question.total}</span><span className="shrink-0">{h.question.answered} answered</span></p>
+            <p className="mt-3 text-[16px]">{h.question.scene}</p>
+            <h2 className="mt-1 text-[24px] leading-[1.15]">{h.question.text}</h2>
+            <ul className="mt-4">
+              {h.question.options.map((o) => (
+                <li key={o.text} className="flex justify-between gap-4 border-t border-line py-2.5 text-[15px]"><span>{o.text}</span><strong className="shrink-0 tabular-nums">{o.count}</strong></li>
+              ))}
+            </ul>
+            <p className="mt-2 text-[14px] text-muted">Next question moves everyone who is behind up to the next one. Anyone who has not answered gets 0 for it.</p>
+          </section>
+        )}
 
         {h.winners && h.winners.length > 0 && (
           <section className="mt-10">

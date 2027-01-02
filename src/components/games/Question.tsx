@@ -18,7 +18,7 @@ const pendingKey = (event: string) => `tx_game_pending_${event}`;
 export default function Question({ event, q, pictures, onNext, onEnded }: {
   event: string; q: GameQuestion; pictures: Record<string, string>; onNext: () => Promise<void>; onEnded: () => void;
 }) {
-  const limit = 45;
+  const limit = (q.limit_ms ?? 45_000) / 1000;
   const [left, setLeft] = useState(q.remaining_ms === null ? null : Math.ceil(q.remaining_ms / 1000));
   const [picked, setPicked] = useState<number | null>(null);
   const [state, setState] = useState<"asking" | "saving" | "late" | "done">("asking");
@@ -79,11 +79,41 @@ export default function Question({ event, q, pictures, onNext, onEnded }: {
     if (state === "done") next.current?.focus();
   }, [state]);
 
-  // The host can close the quiz while someone is still choosing.
+  // The host can close the quiz, or move the room on, while someone is still choosing.
   useEvery(async () => {
     const { status, player } = await gamesApi.me(event);
-    if (!sent.current && (!player || (status !== "live" && q.number !== null))) onEnded();
+    if (sent.current) return;
+    if (!player || (status !== "live" && q.number !== null)) return onEnded();
+    if (player.question !== undefined && player.question !== q.id) {
+      sent.current = true;
+      await onNext();
+    }
   }, 2500, state === "asking");
+
+  // After the feedback, the next question comes by itself. The button is there for people who read faster.
+  const go = useRef(onNext);
+  go.current = onNext;
+  const moving = useRef(false);
+  const advance = () => {
+    if (moving.current) return;
+    moving.current = true;
+    setLeaving(true);
+    void go.current().finally(() => {
+      moving.current = false;
+      setLeaving(false);
+    });
+  };
+  const advanceRef = useRef(advance);
+  advanceRef.current = advance;
+  useEffect(() => {
+    if (state !== "done") return;
+    let seconds = 0;
+    // Only time spent looking counts, so the next clock never starts in someone's pocket.
+    const t = setInterval(() => {
+      if (document.visibilityState === "visible" && ++seconds >= 8) advanceRef.current();
+    }, 1000);
+    return () => clearInterval(t);
+  }, [state]);
 
   const lastScored = q.number === q.total;
   return (
@@ -129,7 +159,7 @@ export default function Question({ event, q, pictures, onNext, onEnded }: {
             )}
           </div>
           {state === "done" && (
-            <button ref={next} type="button" disabled={leaving} onClick={() => { setLeaving(true); void onNext().finally(() => setLeaving(false)); }} className={`btn mt-5 w-full ${q.theme === "rose" ? "!border-cream !bg-cream !text-ink" : ""}`}>
+            <button ref={next} type="button" disabled={leaving} onClick={advance} className={`btn mt-5 w-full ${q.theme === "rose" ? "!border-cream !bg-cream !text-ink" : ""}`}>
               {leaving ? "One moment" : q.number === null ? "See my result" : lastScored ? "One last thing" : "Next"}
             </button>
           )}

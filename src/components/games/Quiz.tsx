@@ -88,7 +88,7 @@ export default function Quiz({ game, pictures }: { game: GameEvent; pictures: Re
               <>
                 <h1 className="break-words text-[44px]">You&rsquo;re in, <em className="font-serif font-medium text-rose">{me.player.nickname}.</em></h1>
                 <p className="mt-5 text-[17px] leading-[1.55]">Keep this page open. The first question will appear when the host starts.</p>
-                <p className="mt-8 border-t border-ink pt-5 text-[16px] leading-[1.55]">Ten questions, 45 seconds each. Answering faster does not earn points, so take your time and think about the talk.</p>
+                <p className="mt-8 border-t border-ink pt-5 text-[16px] leading-[1.55]">Ten questions, 36 seconds each. Answering faster does not earn points, so take your time and think about the talk.</p>
               </>
             )}
           </div>
